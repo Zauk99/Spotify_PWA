@@ -10,14 +10,20 @@
 //   • Ejecutar transiciones en el mismo ciclo del evento 'ended' (iOS bg)
 
 import type { TrackMetadata } from '@/types/music';
+import type { usePlayerStore } from '@/store/usePlayerStore';
+
+type PlayerStore = ReturnType<typeof usePlayerStore.getState>;
 
 // ─── Estado privado del módulo ──────────────────────────────────────────────
 let audio: HTMLAudioElement | null = null;
 let currentObjectUrl: string | null = null;
-let currentCoverUrl: string | null = null;
 let isInitialized = false;
+let mediaHandlersRegistered = false;
+/** Descarta carátulas de pistas anteriores que terminen de procesarse tarde. */
+let artworkToken = 0;
 
-// ─── Inicialización lazy ────────────────────────────────────────────────────
+const ARTWORK_SIZE = 512;
+
 function getAudio(): HTMLAudioElement {
   if (!audio) {
     audio = new Audio();
@@ -26,65 +32,108 @@ function getAudio(): HTMLAudioElement {
   return audio;
 }
 
+/** Acceso perezoso al store (import dinámico para evitar el ciclo store ↔ controller). */
+function withStore(fn: (store: PlayerStore) => void): void {
+  void import('@/store/usePlayerStore').then(({ usePlayerStore: store }) => {
+    fn(store.getState());
+  });
+}
+
+function getMediaSession(): MediaSession | null {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return null;
+  return navigator.mediaSession;
+}
+
+function setPlaybackState(state: MediaSessionPlaybackState): void {
+  const session = getMediaSession();
+  if (!session) return;
+  try {
+    session.playbackState = state;
+  } catch {
+    /* no soportado */
+  }
+}
+
 /**
- * Inicializa los listeners del audio y los conecta con el store de Zustand.
- * Debe llamarse UNA VEZ tras la primera interacción del usuario (onClick).
- * El import dinámico del store evita dependencias circulares.
+ * Sincroniza la barra de tiempo de la pantalla de bloqueo y Dynamic Island.
+ * setPositionState lanza si duration no es finito o position > duration,
+ * por lo que se valida todo y se envuelve en try/catch.
  */
+function syncPositionState(): void {
+  const session = getMediaSession();
+  if (!session || typeof session.setPositionState !== 'function' || !audio) return;
+
+  const { duration } = audio;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+
+  try {
+    session.setPositionState({
+      duration,
+      position: Math.min(Math.max(audio.currentTime || 0, 0), duration),
+      playbackRate: audio.playbackRate > 0 ? audio.playbackRate : 1,
+    });
+  } catch {
+    /* valores transitorios durante carga */
+  }
+}
+
+function resetPositionState(): void {
+  const session = getMediaSession();
+  if (!session || typeof session.setPositionState !== 'function') return;
+  try {
+    session.setPositionState();
+  } catch {
+    /* no soportado */
+  }
+}
+
+// ─── Inicialización lazy ────────────────────────────────────────────────────
+
 export function initAudioController(): void {
   if (isInitialized) return;
   isInitialized = true;
 
   const audioEl = getAudio();
 
-  // ── timeupdate → actualizar progreso ──
   audioEl.addEventListener('timeupdate', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setCurrentTime(audioEl.currentTime);
-    });
+    withStore((s) => s._setCurrentTime(audioEl.currentTime));
   });
 
-  // ── loadedmetadata → duración real del archivo ──
   audioEl.addEventListener('loadedmetadata', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setDuration(audioEl.duration);
-    });
+    withStore((s) => s._setDuration(audioEl.duration));
+    syncPositionState();
   });
 
-  // ── ended → transición a siguiente pista (SÍNCRONO para iOS bg) ──
+  audioEl.addEventListener('durationchange', syncPositionState);
+  audioEl.addEventListener('seeked', syncPositionState);
+  audioEl.addEventListener('playing', syncPositionState);
+
   audioEl.addEventListener('ended', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      // Ejecutar dentro del mismo ciclo de evento para mantener
-      // el permiso de reproducción en segundo plano en iOS
-      usePlayerStore.getState()._onTrackEnded();
-    });
+    withStore((s) => void s._onTrackEnded());
   });
 
-  // ── error → marcar como detenido ──
   audioEl.addEventListener('error', () => {
     console.error('[audioController] Error de reproducción:', audioEl.error);
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setIsPlaying(false);
-    });
+    withStore((s) => s._setIsPlaying(false));
   });
 
-  // ── pause/play nativos (ej: interrupción por llamada) ──
   audioEl.addEventListener('pause', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setIsPlaying(false);
-    });
+    setPlaybackState('paused');
+    syncPositionState();
+    withStore((s) => s._setIsPlaying(false));
   });
 
   audioEl.addEventListener('play', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setIsPlaying(true);
-    });
+    setPlaybackState('playing');
+    syncPositionState();
+    withStore((s) => s._setIsPlaying(true));
   });
+
+  registerMediaSessionHandlers();
 }
 
 // ─── Gestión de ObjectURLs (Cero Memory Leaks) ─────────────────────────────
 
-/** Revoca la ObjectURL anterior y crea una nueva para el Blob dado. */
 function createSafeObjectUrl(blob: Blob): string {
   if (currentObjectUrl) {
     URL.revokeObjectURL(currentObjectUrl);
@@ -96,32 +145,22 @@ function createSafeObjectUrl(blob: Blob): string {
 
 // ─── Carga y reproducción ───────────────────────────────────────────────────
 
-/**
- * Carga un Blob de audio en el reproductor y lo reproduce.
- * Actualiza la MediaSession con los metadatos proporcionados.
- */
 export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<void> {
   if (!isInitialized) {
     initAudioController();
   }
 
   const audioEl = getAudio();
-
-  // Pausar la pista actual si está sonando
   audioEl.pause();
 
-  // Crear ObjectURL segura (revoca la anterior automáticamente)
-  const url = createSafeObjectUrl(audioBlob);
-  audioEl.src = url;
+  audioEl.src = createSafeObjectUrl(audioBlob);
 
-  // Actualizar MediaSession para pantalla de bloqueo / Dynamic Island
+  resetPositionState();
   updateMediaSession(meta);
 
-  // Reproducir
   try {
     await audioEl.play();
   } catch (err) {
-    // AbortError es normal si el usuario cambia de pista rápidamente
     if (err instanceof DOMException && err.name === 'AbortError') {
       return;
     }
@@ -131,7 +170,6 @@ export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<v
 
 // ─── Controles de transporte ────────────────────────────────────────────────
 
-/** Alterna play/pause del audio. */
 export function togglePlayback(): void {
   const audioEl = getAudio();
   if (audioEl.paused) {
@@ -143,15 +181,13 @@ export function togglePlayback(): void {
   }
 }
 
-/** Busca una posición concreta en la pista (en segundos). */
 export function seekTo(time: number): void {
   const audioEl = getAudio();
-  if (Number.isFinite(time)) {
-    audioEl.currentTime = time;
-  }
+  if (!Number.isFinite(time)) return;
+  audioEl.currentTime = Math.max(0, time);
+  syncPositionState();
 }
 
-/** Detiene la reproducción y libera la ObjectURL actual. */
 export function stopPlayback(): void {
   const audioEl = getAudio();
   audioEl.pause();
@@ -162,77 +198,145 @@ export function stopPlayback(): void {
     currentObjectUrl = null;
   }
 
-  revokeCoverUrl();
+  artworkToken++;
+  resetPositionState();
+  setPlaybackState('none');
 
   audioEl.removeAttribute('src');
-  audioEl.load(); // Libera el buffer del navegador
+  audioEl.load();
 }
 
-/** Revoca la ObjectURL de la carátula usada por MediaSession. */
-function revokeCoverUrl(): void {
-  if (currentCoverUrl) {
-    URL.revokeObjectURL(currentCoverUrl);
-    currentCoverUrl = null;
-  }
-}
-
-// ─── MediaSession API ───────────────────────────────────────────────────────
+// ─── MediaSession API (Parche iOS Lock Screen & Dynamic Island) ─────────────
 
 /**
- * Actualiza navigator.mediaSession con los metadatos de la pista actual.
- * Registra handlers para play/pause/next/previous/seek vinculados al store.
+ * Registra ÚNICAMENTE play, pause, previoustrack, nexttrack y seekto.
+ * NO se registran seekbackward ni seekforward para evitar que iOS sustituya
+ * los botones de pista por saltos de ±10 segundos.
  */
-function updateMediaSession(meta: TrackMetadata): void {
-  if (!('mediaSession' in navigator)) return;
+function registerMediaSessionHandlers(): void {
+  const session = getMediaSession();
+  if (!session || mediaHandlersRegistered) return;
+  mediaHandlersRegistered = true;
 
-  // ── Metadata ──
-  revokeCoverUrl(); // Libera la carátula de la pista anterior
-  const artwork: MediaImage[] = [];
-  if (meta.coverBlob) {
-    currentCoverUrl = URL.createObjectURL(meta.coverBlob);
-    artwork.push({ src: currentCoverUrl, sizes: '512x512', type: meta.coverBlob.type });
+  const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+    ['play', () => {
+      getAudio().play().catch(() => {});
+    }],
+    ['pause', () => {
+      getAudio().pause();
+    }],
+    ['previoustrack', () => withStore((s) => void s.playPrevious())],
+    ['nexttrack', () => withStore((s) => void s.playNext())],
+    ['seekto', (details) => {
+      const time = details.seekTime;
+      if (time == null || !Number.isFinite(time)) return;
+      seekTo(time);
+      withStore((s) => s._setCurrentTime(time));
+    }],
+  ];
+
+  for (const [action, handler] of handlers) {
+    try {
+      session.setActionHandler(action, handler);
+    } catch {
+      /* acción no soportada */
+    }
   }
 
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: meta.title,
-    artist: meta.artist,
-    album: meta.album,
-    artwork,
-  });
-
-  // ── Action Handlers ──
-  navigator.mediaSession.setActionHandler('play', () => {
-    getAudio().play().catch(() => {});
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setIsPlaying(true);
-    });
-  });
-
-  navigator.mediaSession.setActionHandler('pause', () => {
-    getAudio().pause();
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState()._setIsPlaying(false);
-    });
-  });
-
-  navigator.mediaSession.setActionHandler('previoustrack', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState().playPrevious();
-    });
-  });
-
-  navigator.mediaSession.setActionHandler('nexttrack', () => {
-    import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-      usePlayerStore.getState().playNext();
-    });
-  });
-
-  navigator.mediaSession.setActionHandler('seekto', (details) => {
-    if (details.seekTime != null) {
-      seekTo(details.seekTime);
-      import('@/store/usePlayerStore').then(({ usePlayerStore }) => {
-        usePlayerStore.getState()._setCurrentTime(details.seekTime!);
-      });
+  // Asegurar que iOS nunca muestre saltos de ±10s en lugar de cambiar pista
+  for (const disabledAction of ['seekbackward', 'seekforward'] as const) {
+    try {
+      session.setActionHandler(disabledAction, null);
+    } catch {
+      /* ignorar si no está soportada */
     }
+  }
+}
+
+function setMediaMetadata(meta: TrackMetadata, artwork: MediaImage[]): void {
+  const session = getMediaSession();
+  if (!session || typeof MediaMetadata === 'undefined') return;
+  try {
+    session.metadata = new MediaMetadata({
+      title: meta.title,
+      artist: meta.artist,
+      album: meta.album,
+      artwork,
+    });
+  } catch {
+    /* metadata inválida */
+  }
+}
+
+function updateMediaSession(meta: TrackMetadata): void {
+  if (!getMediaSession()) return;
+
+  const token = ++artworkToken;
+  setMediaMetadata(meta, []);
+
+  if (!meta.coverBlob) return;
+  void blobToArtworkDataUrl(meta.coverBlob).then((dataUrl) => {
+    if (!dataUrl || token !== artworkToken) return;
+    setMediaMetadata(meta, [{ src: dataUrl, sizes: '512x512', type: 'image/jpeg' }]);
+  });
+}
+
+/**
+ * Convierte coverBlob en un Data URL Base64 JPEG de 512x512 usando un canvas
+ * offscreen (iOS Safari suele rechazar URLs blob: en la pantalla de bloqueo).
+ */
+function blobToArtworkDataUrl(blob: Blob): Promise<string | null> {
+  return new Promise((resolve) => {
+    const tempUrl = URL.createObjectURL(blob);
+    const img = new Image();
+
+    const finish = (result: string | null) => {
+      img.onload = null;
+      img.onerror = null;
+      URL.revokeObjectURL(tempUrl);
+      resolve(result);
+    };
+
+    img.onload = () => {
+      try {
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (!w || !h) return finish(null);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = ARTWORK_SIZE;
+        canvas.height = ARTWORK_SIZE;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return finish(null);
+
+        ctx.fillStyle = '#121212';
+        ctx.fillRect(0, 0, ARTWORK_SIZE, ARTWORK_SIZE);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        const side = Math.min(w, h);
+        ctx.drawImage(
+          img,
+          (w - side) / 2,
+          (h - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          ARTWORK_SIZE,
+          ARTWORK_SIZE,
+        );
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        canvas.width = 0;
+        canvas.height = 0;
+
+        finish(dataUrl.startsWith('data:image/jpeg') ? dataUrl : null);
+      } catch {
+        finish(null);
+      }
+    };
+
+    img.onerror = () => finish(null);
+    img.src = tempUrl;
   });
 }

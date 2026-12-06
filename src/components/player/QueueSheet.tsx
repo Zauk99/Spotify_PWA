@@ -11,6 +11,15 @@ import TrackCover from './TrackCover';
 
 const MAX_CONTEXT_ITEMS = 80;
 
+function stableKeys(ids: string[], prefix: string): string[] {
+  const seen = new Map<string, number>();
+  return ids.map((id) => {
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return `${prefix}-${id}-${n}`;
+  });
+}
+
 export default function QueueSheet() {
   const isQueueOpen = usePlayerStore((s) => s.isQueueOpen);
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
@@ -21,6 +30,7 @@ export default function QueueSheet() {
 
   const setQueueOpen = usePlayerStore((s) => s.setQueueOpen);
   const removeFromQueue = usePlayerStore((s) => s.removeFromQueue);
+  const reorderQueue = usePlayerStore((s) => s.reorderQueue);
   const clearUserQueue = usePlayerStore((s) => s.clearUserQueue);
   const playFromQueue = usePlayerStore((s) => s.playFromQueue);
 
@@ -125,13 +135,18 @@ export default function QueueSheet() {
               <p className="py-2 text-xs text-muted">Sin canciones añadidas manualmente</p>
             ) : (
               <ul className="divide-y divide-white/[0.04]">
-                {userQueue.map((id, idx) => (
+                {stableKeys(userQueue, 'u').map((key, idx) => (
                   <QueueRow
-                    key={`u-${id}-${idx}`}
-                    trackId={id}
-                    track={metaMap[id]}
+                    key={key}
+                    trackId={userQueue[idx]}
+                    track={metaMap[userQueue[idx]]}
+                    reorderable={userQueue.length > 1}
                     onPlay={() => void playFromQueue('user', idx)}
                     onRemove={() => removeFromQueue(idx)}
+                    onMoveUp={idx > 0 ? () => reorderQueue(idx, idx - 1) : undefined}
+                    onMoveDown={
+                      idx < userQueue.length - 1 ? () => reorderQueue(idx, idx + 1) : undefined
+                    }
                   />
                 ))}
               </ul>

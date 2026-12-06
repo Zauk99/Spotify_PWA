@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import TrackCover from './TrackCover';
 
@@ -9,11 +9,27 @@ interface QueueRowProps {
   track?: TrackSummary;
   onPlay: () => void;
   onRemove?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  reorderable?: boolean;
 }
 
-export default function QueueRow({ trackId, track, onPlay, onRemove }: QueueRowProps) {
+const ICON_BTN =
+  'flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:scale-90 active:text-white disabled:opacity-25 disabled:active:scale-100';
+
+export default function QueueRow({
+  trackId,
+  track,
+  onPlay,
+  onRemove,
+  onMoveUp,
+  onMoveDown,
+  reorderable = false,
+}: QueueRowProps) {
+  const title = track?.title ?? 'canción';
+
   return (
-    <li className="flex items-center gap-2">
+    <li className="flex items-center">
       <button
         type="button"
         onClick={onPlay}
@@ -27,12 +43,36 @@ export default function QueueRow({ trackId, track, onPlay, onRemove }: QueueRowP
           <p className="truncate text-xs text-muted">{track?.artist ?? ''}</p>
         </div>
       </button>
+
+      {reorderable && (
+        <>
+          <button
+            type="button"
+            onClick={onMoveUp}
+            disabled={!onMoveUp}
+            aria-label={`Subir ${title} en la cola`}
+            className={ICON_BTN}
+          >
+            <ChevronUp size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onMoveDown}
+            disabled={!onMoveDown}
+            aria-label={`Bajar ${title} en la cola`}
+            className={ICON_BTN}
+          >
+            <ChevronDown size={20} aria-hidden="true" />
+          </button>
+        </>
+      )}
+
       {onRemove && (
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Quitar de la cola"
-          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:text-white"
+          aria-label={`Quitar ${title} de la cola`}
+          className={ICON_BTN}
         >
           <X size={18} aria-hidden="true" />
         </button>

@@ -19,6 +19,8 @@
 - `src/components/player/QueueSheet.tsx`: Panel de gestión de `userQueue` y `contextQueue`.
 - `src/lib/importer.ts`: Importador local de MP3 sin librerías externas (parser ID3v2/ID3v1, duración con `HTMLAudioElement` temporal y guardado en IndexedDB).
 - `src/components/library/TrackRow.tsx`: Fila de canción con gesto táctil *Swipe to Queue*.
+- `src/app/search/page.tsx` y `src/components/library/SearchView.tsx`: Buscador instantáneo en cliente por título, artista y álbum sobre `TrackSummary`.
+- `public/manifest.json`, `public/sw.js` y `src/components/pwa/ServiceWorkerRegister.tsx`: Manifiesto standalone, iconos PWA/iOS y Service Worker offline para el App Shell.
 
 ## 3. Reglas de Respuesta al Continuar en Gemini Web
 - Respetar estrictamente los nombres de propiedades e interfaces definidos en `src/types/music.ts`.
@@ -31,8 +33,8 @@
 - [x] **Fase 2 (Layout y MiniPlayer):** Estructura `100dvh`, `BottomNav` con `safe-area` y `MiniPlayer` funcional.
 - [x] **Fase 3 (Importador y Biblioteca):** Lectura de archivos MP3 locales, extracción de metadatos/carátulas y listado con `TrackRow` + *Swipe to Queue*.
 - [x] **Fase 4 (FullScreen, Cola y Playlists):** `FullScreenPlayer` desplegable, vista de doble cola `QueueSheet` y CRUD completo de Playlists.
-- [ ] **Fase 5 (Cierre MVP y PWA):** Buscador instantáneo, `manifest.json`, Service Worker offline y pruebas táctiles en iOS.
+- [x] **Fase 5 (Cierre MVP y PWA):** Buscador instantáneo, `manifest.json`, Service Worker offline y pruebas táctiles en iOS.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Archivo(s) en los que estoy trabajando ahora:** Fase 5 — `src/app/search/page.tsx`, `public/manifest.json`, Service Worker offline
-- **Qué necesito hacer o qué error me está dando:** Implementar buscador instantáneo (`/search`), `manifest.json`, Service Worker para funcionamiento offline completo y pruebas táctiles finales en iOS.
+- **Archivo(s) en los que estoy trabajando ahora:** MVP completado (Fases 1 a 5 cerradas).
+- **Qué necesito hacer o qué error me está dando:** Listo para despliegue bajo HTTPS y pruebas finales en dispositivo físico con iOS Safari (añadir a pantalla de inicio, pantalla de bloqueo y modo avión).

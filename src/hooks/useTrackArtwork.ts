@@ -7,7 +7,7 @@ const DEFAULT_AMBIENT = '#282828';
 
 interface LoadedArtwork {
   trackId: string;
-  coverUrl: string;
+  coverUrl: string | null;
   ambientColor: string;
 }
 
@@ -79,12 +79,10 @@ export function useTrackArtwork(trackId: string | null): {
         };
 
         img.onerror = () => {
-          if (cancelled) {
-            URL.revokeObjectURL(currentUrl);
-            if (objectUrl === currentUrl) objectUrl = null;
-            return;
-          }
-          setLoaded({ trackId, coverUrl: currentUrl, ambientColor: DEFAULT_AMBIENT });
+          URL.revokeObjectURL(currentUrl);
+          if (objectUrl === currentUrl) objectUrl = null;
+          if (cancelled) return;
+          setLoaded({ trackId, coverUrl: null, ambientColor: DEFAULT_AMBIENT });
         };
 
         img.src = currentUrl;

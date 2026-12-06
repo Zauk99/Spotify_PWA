@@ -44,7 +44,13 @@ export default function TrackCover({ trackId, className = "" }: TrackCoverProps)
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          onError={() => setUrl(null)}
+          className="h-full w-full object-cover"
+        />
       ) : (
         <Music2 size={20} className="text-muted" aria-hidden="true" />
       )}
