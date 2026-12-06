@@ -22,7 +22,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="shrink-0 border-t border-border-subtle pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="shrink-0 border-t border-border-subtle pt-1.5 pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-12px))] backdrop-blur-md"
       style={{
         backgroundColor: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
       }}
@@ -35,7 +35,7 @@ export default function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+                className={`flex h-12 min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                   active ? "text-primary" : "text-muted"
                 }`}
               >
