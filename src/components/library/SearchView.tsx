@@ -86,8 +86,8 @@ export default function SearchView() {
   );
 
   return (
-    <div className="relative flex min-h-full flex-col pb-6">
-      <header className="sticky top-0 z-10 bg-base px-4 pb-3 pt-4">
+    <div className="relative flex h-full flex-col">
+      <header className="shrink-0 bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
         <h1 className="mb-3 text-2xl font-bold text-white">Buscar</h1>
         <div className="flex items-center gap-2 rounded-md bg-white pl-3 text-black">
           <Search size={20} className="shrink-0 text-black/70" aria-hidden="true" />
@@ -118,39 +118,41 @@ export default function SearchView() {
         </div>
       </header>
 
-      {loading ? (
-        <p className="px-4 py-6 text-sm text-muted">Cargando biblioteca…</p>
-      ) : tracks.length === 0 ? (
-        <p className="px-6 py-12 text-center text-sm text-muted">
-          Todavía no hay canciones. Importa tus MP3 desde Inicio o Biblioteca.
-        </p>
-      ) : trimmed === '' ? (
-        <p className="px-6 py-12 text-center text-sm text-muted">
-          Busca entre tus {tracks.length} canciones locales por título, artista o álbum.
-        </p>
-      ) : matches.length === 0 ? (
-        <div className="px-6 py-12 text-center">
-          <p className="truncate text-base font-semibold text-white">
-            No hay resultados para &ldquo;{trimmed}&rdquo;
+      <div className="scroll-area min-h-0 flex-1 pb-6">
+        {loading ? (
+          <p className="px-4 py-6 text-sm text-muted">Cargando biblioteca…</p>
+        ) : tracks.length === 0 ? (
+          <p className="px-6 py-12 text-center text-sm text-muted">
+            Todavía no hay canciones. Importa tus MP3 desde Inicio o Biblioteca.
           </p>
-          <p className="mt-1 text-sm text-muted">Prueba con otras palabras o revisa la ortografía.</p>
-        </div>
-      ) : (
-        <>
-          <p className="px-4 pb-2 text-xs text-muted">
-            {matches.length > MAX_RESULTS
-              ? `Mostrando ${MAX_RESULTS} de ${matches.length} resultados`
-              : `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`}
+        ) : trimmed === '' ? (
+          <p className="px-6 py-12 text-center text-sm text-muted">
+            Busca entre tus {tracks.length} canciones locales por título, artista o álbum.
           </p>
-          <ul className="touch-pan-y divide-y divide-white/[0.04]">
-            {visible.map((track) => (
-              <li key={track.id}>
-                <TrackRow track={track} onPlay={handlePlay} onQueued={handleQueued} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        ) : matches.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <p className="truncate text-base font-semibold text-white">
+              No hay resultados para &ldquo;{trimmed}&rdquo;
+            </p>
+            <p className="mt-1 text-sm text-muted">Prueba con otras palabras o revisa la ortografía.</p>
+          </div>
+        ) : (
+          <>
+            <p className="px-4 pb-2 text-xs text-muted">
+              {matches.length > MAX_RESULTS
+                ? `Mostrando ${MAX_RESULTS} de ${matches.length} resultados`
+                : `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`}
+            </p>
+            <ul className="touch-pan-y divide-y divide-white/[0.04]">
+              {visible.map((track) => (
+                <li key={track.id}>
+                  <TrackRow track={track} onPlay={handlePlay} onQueued={handleQueued} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
 
       <StatusToast message={toast} />
     </div>

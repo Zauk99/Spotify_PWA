@@ -35,7 +35,7 @@ export default function LibraryHeader({
   onProgress,
 }: LibraryHeaderProps) {
   return (
-    <header className="sticky top-0 z-10 bg-base/95 px-4 pb-2 pt-3">
+    <header className="shrink-0 bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold text-white">Tu biblioteca</h1>

@@ -90,12 +90,16 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-muted">Cargando playlist…</div>;
+    return (
+      <div className="p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-sm text-muted">
+        Cargando playlist…
+      </div>
+    );
   }
 
   if (!playlist) {
     return (
-      <div className="flex flex-col items-start gap-4 p-6">
+      <div className="flex flex-col items-start gap-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={() => router.push('/library')}
@@ -110,7 +114,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   }
 
   return (
-    <div className="relative flex min-h-full flex-col pb-6">
+    <div className="scroll-area relative flex h-full flex-col pb-6">
       <PlaylistHeader
         playlist={playlist}
         trackCount={tracks.length}

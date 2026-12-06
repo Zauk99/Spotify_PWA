@@ -85,8 +85,8 @@ export default function HomeView() {
   const recentTracks = tracks.slice(0, 20);
 
   return (
-    <div className="relative flex min-h-full flex-col pb-6">
-      <header className="flex items-center justify-between px-4 pb-3 pt-5">
+    <div className="relative flex h-full flex-col">
+      <header className="flex shrink-0 items-center justify-between bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
         <h1 className="text-2xl font-bold text-white">Inicio</h1>
         <ImportButton
           variant="icon"
@@ -95,7 +95,8 @@ export default function HomeView() {
         />
       </header>
 
-      {/* Acceso directo a la biblioteca */}
+      <div className="scroll-area min-h-0 flex-1 pb-6">
+        {/* Acceso directo a la biblioteca */}
       <div className="px-4 pb-5">
         <Link
           href="/library"
@@ -158,6 +159,7 @@ export default function HomeView() {
           </ul>
         </section>
       )}
+      </div>
 
       <StatusToast message={toast} />
     </div>

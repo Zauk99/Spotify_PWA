@@ -35,7 +35,7 @@ export default function PlaylistHeader({
 
   return (
     <div
-      className="px-4 pb-5 pt-3"
+      className="px-4 pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]"
       style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, #121212 100%)` }}
     >
       <div className="mb-4 flex items-center justify-between">

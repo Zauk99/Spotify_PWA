@@ -53,8 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex h-dvh flex-col overflow-hidden bg-base text-white">
-        {/* 1. Contenido: único contenedor con scroll */}
-        <main className="scroll-area min-h-0 flex-1 pt-[env(safe-area-inset-top)]">
+        {/* 1. Contenido: cada vista gestiona su cabecera fija y su scroll-area */}
+        <main className="min-h-0 flex-1 overflow-hidden">
           {children}
         </main>
         {/* 2. MiniPlayer flotante sobre la barra inferior */}
