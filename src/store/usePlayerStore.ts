@@ -216,10 +216,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
 
     // La pista en startIndex es la que se reproduce ahora
     const trackToPlay = trackIds[startIndex];
-    // contextQueue = todo lo que viene después de la pista actual
-    const remaining = trackIds.filter((_, i) => i !== startIndex);
-
-    const context = shuffle ? fisherYatesShuffle(remaining) : remaining;
+    // Sin shuffle: lo que sigue a startIndex en orden. Con shuffle: el resto barajado.
+    const context = shuffle
+      ? fisherYatesShuffle(trackIds.filter((_, i) => i !== startIndex))
+      : trackIds.slice(startIndex + 1);
 
     set({
       originalContextQueue: original,

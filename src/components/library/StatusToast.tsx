@@ -1,0 +1,26 @@
+'use client';
+
+interface StatusToastProps {
+  message: string | null;
+}
+
+/** Notificación ligera inferior acelerada por GPU (opacity + translate3d). */
+export default function StatusToast({ message }: StatusToastProps) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 bottom-24 z-30 flex justify-center transition-[opacity,transform] duration-200"
+      style={{
+        opacity: message ? 1 : 0,
+        transform: message ? 'translate3d(0, 0, 0)' : 'translate3d(0, 8px, 0)',
+      }}
+    >
+      {message && (
+        <span className="max-w-full truncate rounded-full bg-elevated px-4 py-2 text-xs font-medium text-white">
+          {message}
+        </span>
+      )}
+    </div>
+  );
+}

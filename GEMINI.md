@@ -17,6 +17,7 @@
 - `src/components/player/MiniPlayer.tsx`: Barra flotante inferior con progreso de `2px`.
 - `src/components/player/FullScreenPlayer.tsx`: Reproductor desplegable a pantalla completa.
 - `src/components/player/QueueSheet.tsx`: Panel de gestión de `userQueue` y `contextQueue`.
+- `src/lib/importer.ts`: Importador local de MP3 sin librerías externas (parser ID3v2/ID3v1, duración con `HTMLAudioElement` temporal y guardado en IndexedDB).
 - `src/components/library/TrackRow.tsx`: Fila de canción con gesto táctil *Swipe to Queue*.
 
 ## 3. Reglas de Respuesta al Continuar en Gemini Web
@@ -28,10 +29,10 @@
 *(Marca con [x] lo que ya esté funcionando antes de pegar este archivo en el chat)*
 - [x] **Fase 1 (Cimientos):** `music.ts`, `db.ts`, `usePlayerStore.ts` y `audioController.ts` creados y compilando sin errores.
 - [x] **Fase 2 (Layout y MiniPlayer):** Estructura `100dvh`, `BottomNav` con `safe-area` y `MiniPlayer` funcional.
-- [ ] **Fase 3 (Importador y Biblioteca):** Lectura de archivos MP3 locales, extracción de metadatos/carátulas y listado con `TrackRow` + *Swipe to Queue*.
+- [x] **Fase 3 (Importador y Biblioteca):** Lectura de archivos MP3 locales, extracción de metadatos/carátulas y listado con `TrackRow` + *Swipe to Queue*.
 - [ ] **Fase 4 (FullScreen, Cola y Playlists):** `FullScreenPlayer` desplegable, vista de doble cola `QueueSheet` y CRUD completo de Playlists.
 - [ ] **Fase 5 (Cierre MVP y PWA):** Buscador instantáneo, `manifest.json`, Service Worker offline y pruebas táctiles en iOS.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Archivo(s) en los que estoy trabajando ahora:** Fase 3 — `src/components/library/TrackRow.tsx`, importador de MP3 (`src/lib/importer.ts`), `src/app/library/page.tsx`
-- **Qué necesito hacer o qué error me está dando:** Leer archivos MP3 locales, extraer metadatos/carátulas, guardarlos como `TrackRecord` en IndexedDB y listarlos con `TrackRow` + gesto *Swipe to Queue*. Rutas `/search` y `/library` enlazadas desde `BottomNav` aún no existen.
+- **Archivo(s) en los que estoy trabajando ahora:** Fase 4 — `src/components/player/FullScreenPlayer.tsx`, `src/components/player/QueueSheet.tsx`, CRUD de Playlists
+- **Qué necesito hacer o qué error me está dando:** Implementar `FullScreenPlayer` desplegable (Bottom Sheet por GPU), panel de doble cola `QueueSheet` (`userQueue` + `contextQueue`) y CRUD completo de Playlists. Ruta `/search` pendiente para Fase 5.

@@ -4,7 +4,7 @@
 // NUNCA se duplican Blobs dentro de playlists.
 
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { TrackRecord, TrackMetadata, Playlist } from '@/types/music';
+import type { TrackRecord, TrackMetadata, TrackSummary, Playlist } from '@/types/music';
 
 // ─── Schema ─────────────────────────────────────────────────────────────────
 interface MusicDB extends DBSchema {
@@ -81,9 +81,16 @@ export async function getTrackMetadata(id: string): Promise<TrackMetadata | unde
   const record = await getTrackRecord(id);
   if (!record) return undefined;
 
-  // Desestructurar para excluir audioBlob del resultado
-  const { audioBlob: _, ...metadata } = record;
-  return metadata;
+  // Excluir audioBlob del resultado
+  return {
+    id: record.id,
+    title: record.title,
+    artist: record.artist,
+    album: record.album,
+    duration: record.duration,
+    coverBlob: record.coverBlob,
+    createdAt: record.createdAt,
+  };
 }
 
 /** Recupera solo la carátula de una pista (para miniaturas en la UI). */
@@ -92,13 +99,38 @@ export async function getTrackCover(id: string): Promise<Blob | undefined> {
   return record?.coverBlob;
 }
 
+/** Devuelve resúmenes ligeros (sin audioBlob ni coverBlob) ordenados por createdAt desc. */
+export async function getAllTrackSummaries(): Promise<TrackSummary[]> {
+  const db = await getDB();
+  const allRecords = await db.getAllFromIndex('tracks', 'by-createdAt');
+
+  return allRecords
+    .map((record): TrackSummary => ({
+      id: record.id,
+      title: record.title,
+      artist: record.artist,
+      album: record.album,
+      duration: record.duration,
+      createdAt: record.createdAt,
+    }))
+    .reverse();
+}
+
 /** Devuelve todos los metadatos de tracks (sin audioBlob) ordenados por createdAt desc. */
 export async function getAllTrackMetadata(): Promise<TrackMetadata[]> {
   const db = await getDB();
   const allRecords = await db.getAllFromIndex('tracks', 'by-createdAt');
 
   return allRecords
-    .map(({ audioBlob: _, ...metadata }) => metadata)
+    .map((record): TrackMetadata => ({
+      id: record.id,
+      title: record.title,
+      artist: record.artist,
+      album: record.album,
+      duration: record.duration,
+      coverBlob: record.coverBlob,
+      createdAt: record.createdAt,
+    }))
     .reverse(); // Más recientes primero
 }
 
@@ -112,8 +144,15 @@ export async function getTrackMetadataBatch(ids: string[]): Promise<TrackMetadat
   for (const id of ids) {
     const record = await store.get(id);
     if (record) {
-      const { audioBlob: _, ...metadata } = record;
-      results.push(metadata);
+      results.push({
+        id: record.id,
+        title: record.title,
+        artist: record.artist,
+        album: record.album,
+        duration: record.duration,
+        coverBlob: record.coverBlob,
+        createdAt: record.createdAt,
+      });
     }
   }
 
