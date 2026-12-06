@@ -48,8 +48,8 @@ export default function HomeView() {
 
   return (
     <div className="relative flex h-full flex-col">
-      <header className="flex shrink-0 items-center justify-between bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <h1 className="text-2xl font-bold text-white">Inicio</h1>
+      <header className="flex shrink-0 items-center justify-between border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
+        <h1 className="text-2xl font-bold text-primary">Inicio</h1>
         <ImportButton
           variant="icon"
           label="Importar canciones MP3"
@@ -69,7 +69,7 @@ export default function HomeView() {
                   <Link
                     key={pl.id}
                     href={`/library/${pl.id}`}
-                    className="flex flex-col rounded-md bg-surface p-3 transition-colors active:bg-surface-hover"
+                    className="flex flex-col rounded-md border border-border-subtle bg-surface p-3 transition-colors active:bg-surface-hover"
                   >
                     <div className="mb-2.5 aspect-square w-full overflow-hidden rounded bg-elevated">
                       {firstTrackId ? (
@@ -80,7 +80,7 @@ export default function HomeView() {
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-sm font-semibold text-white">{pl.name}</p>
+                    <p className="truncate text-sm font-semibold text-primary">{pl.name}</p>
                     <p className="mt-0.5 truncate text-xs text-muted">
                       {pl.trackIds.length}{' '}
                       {pl.trackIds.length === 1 ? 'canción' : 'canciones'}
@@ -94,13 +94,13 @@ export default function HomeView() {
           <div className="px-4 pt-2">
             <Link
               href="/library"
-              className="flex min-h-[72px] items-center gap-3 rounded-md bg-surface p-4 transition-colors active:bg-surface-hover"
+              className="flex min-h-[72px] items-center gap-3 rounded-md border border-border-subtle bg-surface p-4 transition-colors active:bg-surface-hover"
             >
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-accent/15 text-accent">
                 <Library size={22} aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-white">Tu biblioteca</p>
+                <p className="truncate text-base font-semibold text-primary">Tu biblioteca</p>
                 <p className="truncate text-xs text-muted">
                   {trackCount} {trackCount === 1 ? 'canción local disponible' : 'canciones locales disponibles'} · Crea tu primera playlist
                 </p>

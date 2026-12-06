@@ -150,7 +150,7 @@ export default function LibraryView() {
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-muted">
               <Music2 size={32} aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold text-white">Tu biblioteca está vacía</h2>
+            <h2 className="text-lg font-semibold text-primary">Tu biblioteca está vacía</h2>
             <p className="mt-1 mb-6 max-w-xs text-sm text-muted">
               Importa tus archivos MP3 locales para escucharlos sin conexión y sin anuncios.
             </p>
@@ -159,7 +159,7 @@ export default function LibraryView() {
         )}
 
         {showTracks && tracks.length > 0 && (
-          <ul className="touch-pan-y divide-y divide-white/[0.04]">
+          <ul className="touch-pan-y divide-y divide-border-subtle">
             {tracks.map((track) => (
               <li key={track.id}>
                 <TrackRow track={track} onPlay={handlePlayTrack} onQueued={handleQueued} />

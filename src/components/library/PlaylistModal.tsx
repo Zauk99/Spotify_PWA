@@ -80,7 +80,7 @@ function PlaylistForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ej. Entreno sin conexión"
-          className="min-h-[44px] w-full rounded-md bg-surface px-3 text-sm text-white placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent"
+          className="min-h-[44px] w-full rounded-md border border-border-subtle bg-surface px-3 text-sm text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
         />
       </div>
 
@@ -95,7 +95,7 @@ function PlaylistForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Añade una descripción corta"
-          className="min-h-[44px] w-full rounded-md bg-surface px-3 text-sm text-white placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent"
+          className="min-h-[44px] w-full rounded-md border border-border-subtle bg-surface px-3 text-sm text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
         />
       </div>
 
@@ -103,7 +103,7 @@ function PlaylistForm({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] rounded-full px-5 text-sm font-medium text-muted active:text-white"
+          className="min-h-[44px] rounded-full px-5 text-sm font-medium text-muted active:text-primary"
         >
           Cancelar
         </button>
@@ -150,7 +150,7 @@ export default function PlaylistModal({ open, playlist, onClose, onSaved }: Play
     >
       <div
         onClick={onClose}
-        className="absolute inset-0 touch-none overscroll-none bg-black/75 transition-opacity duration-200"
+        className="absolute inset-0 touch-none overscroll-none bg-black/60 transition-opacity duration-200"
         style={{ opacity: open ? 1 : 0 }}
       />
 
@@ -158,7 +158,7 @@ export default function PlaylistModal({ open, playlist, onClose, onSaved }: Play
         role="dialog"
         aria-modal="true"
         aria-label={playlist ? 'Editar playlist' : 'Nueva playlist'}
-        className="relative w-full max-w-md rounded-t-2xl bg-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-white transition-[opacity,transform] duration-200 sm:rounded-2xl"
+        className="relative w-full max-w-md rounded-t-2xl border border-border-subtle bg-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-primary transition-[opacity,transform] duration-200 sm:rounded-2xl"
         style={{
           opacity: open ? 1 : 0,
           transform: open ? 'translate3d(0, 0, 0)' : 'translate3d(0, 24px, 0)',
@@ -172,7 +172,7 @@ export default function PlaylistModal({ open, playlist, onClose, onSaved }: Play
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-white"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-primary"
           >
             <X size={20} aria-hidden="true" />
           </button>

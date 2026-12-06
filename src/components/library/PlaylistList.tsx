@@ -21,19 +21,19 @@ export default function PlaylistList({
       <button
         type="button"
         onClick={onCreateClick}
-        className="mb-2 flex min-h-[56px] w-full items-center gap-3 rounded-md bg-surface px-3 py-2 text-left transition-colors active:bg-surface-hover"
+        className="mb-2 flex min-h-[56px] w-full items-center gap-3 rounded-md border border-border-subtle bg-surface px-3 py-2 text-left transition-colors active:bg-surface-hover"
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-elevated text-white">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-border-subtle bg-elevated text-primary">
           <Plus size={22} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-white">Crear playlist</p>
+          <p className="truncate text-sm font-semibold text-primary">Crear playlist</p>
           <p className="truncate text-xs text-muted">Organiza tus canciones locales</p>
         </div>
       </button>
 
       {playlists.length > 0 && (
-        <ul className="divide-y divide-white/[0.04]">
+        <ul className="divide-y divide-border-subtle">
           {playlists.map((pl) => {
             const firstTrackId = pl.trackIds[0];
             return (
@@ -51,7 +51,7 @@ export default function PlaylistList({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{pl.name}</p>
+                    <p className="truncate text-sm font-medium text-primary">{pl.name}</p>
                     <p className="truncate text-xs text-muted">
                       Playlist • {pl.trackIds.length}{' '}
                       {pl.trackIds.length === 1 ? 'canción' : 'canciones'}

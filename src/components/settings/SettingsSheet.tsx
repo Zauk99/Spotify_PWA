@@ -54,7 +54,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     >
       <div
         onClick={onClose}
-        className="absolute inset-0 touch-none overscroll-none bg-black/75 transition-opacity duration-200"
+        className="absolute inset-0 touch-none overscroll-none bg-black/60 transition-opacity duration-200"
         style={{ opacity: open ? 1 : 0 }}
       />
 
@@ -62,13 +62,13 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Ajustes"
-        className="relative flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl bg-elevated text-primary transition-[opacity,transform] duration-200 sm:rounded-2xl"
+        className="relative flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border border-border-subtle bg-elevated text-primary transition-[opacity,transform] duration-200 sm:rounded-2xl"
         style={{
           opacity: open ? 1 : 0,
           transform: open ? 'translate3d(0, 0, 0)' : 'translate3d(0, 24px, 0)',
         }}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+        <header className="flex shrink-0 items-center justify-between border-b border-border-subtle px-5 py-3.5">
           <h2 className="text-lg font-bold text-primary">Ajustes</h2>
           <button
             type="button"
@@ -82,7 +82,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
 
         <div className="scroll-area flex-1 px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <p className="mb-3 text-xs font-semibold tracking-wider text-muted uppercase">
-            Temas
+            Temas de interfaz
           </p>
 
           <div className="flex flex-col gap-2.5">
@@ -94,20 +94,33 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                   type="button"
                   onClick={() => handleSelectTheme(theme.id)}
                   aria-pressed={isSelected}
-                  className={`flex min-h-[64px] w-full items-center gap-3.5 rounded-xl bg-surface p-3 text-left transition-transform active:scale-[0.99] ${
-                    isSelected ? 'ring-2 ring-accent' : 'ring-1 ring-white/[0.06]'
+                  className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-xl bg-surface p-3 text-left transition-transform active:scale-[0.99] ${
+                    isSelected
+                      ? 'ring-2 ring-accent'
+                      : 'border border-border-subtle'
                   }`}
                 >
-                  {/* Vista previa de colores del tema (base + surface + círculo de acento) */}
+                  {/* Vista previa de 3 tonos: base (mitad izq) + surface (tarjeta der) + acento */}
                   <div
                     aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15"
-                    style={{ backgroundColor: theme.base }}
+                    className="relative h-11 w-14 shrink-0 overflow-hidden rounded-lg border"
+                    style={{
+                      backgroundColor: theme.base,
+                      borderColor: theme.borderSubtle,
+                    }}
                   >
-                    <span
-                      className="h-5 w-5 rounded-full shadow-sm"
-                      style={{ backgroundColor: theme.accent }}
-                    />
+                    <div
+                      className="absolute inset-y-1.5 right-1.5 left-5 flex items-center justify-end rounded-md pr-1.5"
+                      style={{
+                        backgroundColor: theme.surface,
+                        border: `1px solid ${theme.borderSubtle}`,
+                      }}
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full"
+                        style={{ backgroundColor: theme.accent }}
+                      />
+                    </div>
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -122,7 +135,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                       isSelected
                         ? 'bg-accent text-accent-foreground'
-                        : 'border border-white/20'
+                        : 'border border-border-subtle'
                     }`}
                   >
                     {isSelected && <Check size={14} strokeWidth={3} />}

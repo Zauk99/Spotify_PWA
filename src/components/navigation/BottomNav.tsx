@@ -22,7 +22,10 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="shrink-0 bg-base/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="shrink-0 border-t border-border-subtle pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
+      }}
     >
       <ul className="flex items-stretch justify-around">
         {NAV_ITEMS.map(({ href, label, Icon }) => {

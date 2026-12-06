@@ -15,7 +15,7 @@ interface QueueRowProps {
 }
 
 const ICON_BTN =
-  'flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:scale-90 active:text-white disabled:opacity-25 disabled:active:scale-100';
+  'flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:scale-90 active:text-primary disabled:opacity-25 disabled:active:scale-100';
 
 export default function QueueRow({
   trackId,
@@ -37,7 +37,7 @@ export default function QueueRow({
       >
         <TrackCover trackId={trackId} className="h-10 w-10" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-white">
+          <p className="truncate text-sm font-medium text-primary">
             {track?.title ?? 'Cargando…'}
           </p>
           <p className="truncate text-xs text-muted">{track?.artist ?? ''}</p>

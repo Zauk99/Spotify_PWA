@@ -71,19 +71,19 @@ export default function AddTracksSheet({
 
       <section
         aria-label="Añadir canciones a la playlist"
-        className="absolute inset-x-0 bottom-0 flex max-h-[82dvh] flex-col rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom)] text-white transition-transform duration-300"
+        className="absolute inset-x-0 bottom-0 flex max-h-[82dvh] flex-col rounded-t-2xl border-t border-border-subtle bg-surface pb-[env(safe-area-inset-bottom)] text-primary transition-transform duration-300"
         style={{
           transform: open ? 'translate3d(0, 0, 0)' : 'translate3d(0, 100%, 0)',
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-white/[0.06] px-4 py-3">
+        <header className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
           <h2 className="text-base font-bold">Añadir canciones</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-white"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-primary"
           >
             <X size={22} aria-hidden="true" />
           </button>
@@ -95,14 +95,14 @@ export default function AddTracksSheet({
               No hay canciones importadas en tu biblioteca todavía.
             </p>
           ) : (
-            <ul className="divide-y divide-white/[0.04]">
+            <ul className="divide-y divide-border-subtle">
               {allTracks.map((track) => {
                 const included = trackIds.includes(track.id);
                 return (
                   <li key={track.id} className="flex min-h-[58px] items-center gap-3 py-1.5">
                     <TrackCover trackId={track.id} className="h-11 w-11" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{track.title}</p>
+                      <p className="truncate text-sm font-medium text-primary">{track.title}</p>
                       <p className="truncate text-xs text-muted">{track.artist}</p>
                     </div>
                     <button
@@ -111,7 +111,7 @@ export default function AddTracksSheet({
                       onClick={() => void handleToggle(track.id)}
                       aria-label={included ? `Quitar ${track.title}` : `Añadir ${track.title}`}
                       className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full active:scale-90 ${
-                        included ? 'text-accent' : 'text-white'
+                        included ? 'text-accent' : 'text-primary'
                       }`}
                     >
                       {included ? (

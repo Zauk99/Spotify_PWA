@@ -77,21 +77,21 @@ export default function QueueSheet() {
       <section
         ref={sheetRef}
         aria-label="Cola de reproducción"
-        className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom)] text-white"
+        className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl border-t border-border-subtle bg-surface pb-[env(safe-area-inset-bottom)] text-primary"
         style={{
           transform: isQueueOpen ? 'translate3d(0, 0, 0)' : 'translate3d(0, 100%, 0)',
           transition: transitionCurve,
         }}
       >
-        <header {...dragHandlers} className="shrink-0 touch-none border-b border-white/[0.06] px-4 pb-3 pt-2">
-          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/30" />
+        <header {...dragHandlers} className="shrink-0 touch-none border-b border-border-subtle px-4 pb-3 pt-2">
+          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-primary/25" />
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-white">Cola de reproducción</h2>
+            <h2 className="text-base font-bold text-primary">Cola de reproducción</h2>
             <button
               type="button"
               onClick={() => setQueueOpen(false)}
               aria-label="Cerrar cola"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-white"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-muted active:text-primary"
             >
               <X size={22} aria-hidden="true" />
             </button>
@@ -134,7 +134,7 @@ export default function QueueSheet() {
             {userQueue.length === 0 ? (
               <p className="py-2 text-xs text-muted">Sin canciones añadidas manualmente</p>
             ) : (
-              <ul className="divide-y divide-white/[0.04]">
+              <ul className="divide-y divide-border-subtle">
                 {stableKeys(userQueue, 'u').map((key, idx) => (
                   <QueueRow
                     key={key}
@@ -160,7 +160,7 @@ export default function QueueSheet() {
             {visibleContext.length === 0 ? (
               <p className="py-2 text-xs text-muted">No hay más canciones en este contexto</p>
             ) : (
-              <ul className="divide-y divide-white/[0.04]">
+              <ul className="divide-y divide-border-subtle">
                 {visibleContext.map((id, idx) => (
                   <QueueRow
                     key={`c-${id}-${idx}`}

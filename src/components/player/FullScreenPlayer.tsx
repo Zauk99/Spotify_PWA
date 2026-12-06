@@ -30,7 +30,7 @@ export default function FullScreenPlayer() {
       ref={sheetRef}
       aria-label="Reproductor a pantalla completa"
       aria-hidden={!visible}
-      className={`fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-base text-white ${
+      className={`fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-base text-primary ${
         visible ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
       style={{
@@ -41,27 +41,29 @@ export default function FullScreenPlayer() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
-        style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, var(--bg-base) 100%)` }}
+        style={{
+          background: `linear-gradient(to bottom, color-mix(in srgb, ${ambientColor} 42%, var(--bg-base)) 0%, var(--bg-base) 100%)`,
+        }}
       />
 
       <div className="relative z-10 flex flex-1 flex-col justify-between px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <div {...dragHandlers} className="touch-none pt-2">
-          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/30" />
+          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-primary/25" />
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setFullScreenOpen(false)}
               aria-label="Cerrar reproductor"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
             >
               <ChevronDown size={28} aria-hidden="true" />
             </button>
 
             <div className="min-w-0 flex-1 text-center">
-              <p className="text-[10px] font-semibold tracking-wider text-white/70 uppercase">
+              <p className="text-[10px] font-semibold tracking-wider text-muted uppercase">
                 Reproduciendo desde
               </p>
-              <p className="truncate text-xs font-semibold text-white">
+              <p className="truncate text-xs font-semibold text-primary">
                 {contextName ?? 'Tu biblioteca'}
               </p>
             </div>
@@ -70,7 +72,7 @@ export default function FullScreenPlayer() {
               type="button"
               onClick={() => setQueueOpen(true)}
               aria-label="Abrir cola de reproducción"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
             >
               <ListMusic size={22} aria-hidden="true" />
             </button>
@@ -95,7 +97,7 @@ export default function FullScreenPlayer() {
 
         <div className="flex flex-col gap-4">
           <div className="min-w-0">
-            <h2 className="truncate text-xl font-bold text-white">
+            <h2 className="truncate text-xl font-bold text-primary">
               {meta?.title ?? 'Cargando…'}
             </h2>
             <p className="truncate text-sm text-muted">
@@ -110,7 +112,7 @@ export default function FullScreenPlayer() {
             <button
               type="button"
               onClick={() => setQueueOpen(true)}
-              className="flex min-h-[44px] items-center gap-2 px-2 text-xs font-medium text-muted active:text-white"
+              className="flex min-h-[44px] items-center gap-2 px-2 text-xs font-medium text-muted active:text-primary"
             >
               <ListMusic size={18} aria-hidden="true" />
               <span>Cola{userQueueCount > 0 ? ` (${userQueueCount})` : ''}</span>

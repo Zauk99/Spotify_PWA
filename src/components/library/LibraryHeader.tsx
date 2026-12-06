@@ -37,10 +37,10 @@ export default function LibraryHeader({
   onProgress,
 }: LibraryHeaderProps) {
   return (
-    <header className="shrink-0 bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
+    <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold text-white">Tu biblioteca</h1>
+          <h1 className="truncate text-2xl font-bold text-primary">Tu biblioteca</h1>
           <p className="text-xs text-muted">
             {loading
               ? 'Cargando…'
@@ -52,7 +52,7 @@ export default function LibraryHeader({
             type="button"
             onClick={onCreatePlaylist}
             aria-label="Nueva playlist"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white active:scale-90 active:bg-surface-hover"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-primary active:scale-90 active:bg-surface-hover"
           >
             <FolderPlus size={22} aria-hidden="true" />
           </button>
@@ -80,7 +80,9 @@ export default function LibraryHeader({
             type="button"
             onClick={() => onFilterChange(key)}
             className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
-              filter === key ? 'bg-accent text-accent-foreground' : 'bg-surface text-primary'
+              filter === key
+                ? 'bg-accent text-accent-foreground'
+                : 'border border-border-subtle bg-surface text-primary'
             }`}
           >
             {label}

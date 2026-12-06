@@ -3,7 +3,7 @@
 // • Ignora peticiones blob:, data:, Range de audio, HMR y llamadas externas.
 // • No toca jamás IndexedDB (las pistas MP3 viven íntegramente en cliente).
 
-const CACHE_NAME = 'spotify-local-shell-v7';
+const CACHE_NAME = 'spotify-local-shell-v8';
 
 const APP_SHELL = [
   '/',

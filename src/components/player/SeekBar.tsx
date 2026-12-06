@@ -78,9 +78,9 @@ export default function SeekBar() {
         }}
         className="flex min-h-[44px] w-full cursor-pointer touch-none flex-col justify-center"
       >
-        <div className="relative h-1 w-full rounded-full bg-white/20">
+        <div className="relative h-1 w-full rounded-full bg-primary/20">
           <div
-            className="h-full w-full origin-left rounded-full bg-white"
+            className="h-full w-full origin-left rounded-full bg-primary"
             style={{ transform: `scaleX(${ratio})` }}
           />
           <div
@@ -88,7 +88,7 @@ export default function SeekBar() {
             style={{ transform: `translate3d(${ratio * 100}%, 0, 0)` }}
           >
             <div
-              className="h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white transition-transform duration-100"
+              className="h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary transition-transform duration-100"
               style={{
                 transform: scrubTime !== null ? 'scale(1.25)' : 'scale(1)',
               }}

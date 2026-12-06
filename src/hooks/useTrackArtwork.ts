@@ -12,7 +12,7 @@ interface LoadedArtwork {
 }
 
 function clampChannel(value: number): number {
-  return Math.max(24, Math.min(150, Math.round(value * 0.55)));
+  return Math.max(40, Math.min(205, Math.round(value * 0.8)));
 }
 
 function extractAmbientColor(img: HTMLImageElement): string {

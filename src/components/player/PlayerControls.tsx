@@ -41,7 +41,7 @@ export default function PlayerControls() {
         type="button"
         onClick={() => void playPrevious()}
         aria-label="Canción anterior"
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
       >
         <SkipBack size={30} fill="currentColor" aria-hidden="true" />
       </button>
@@ -63,7 +63,7 @@ export default function PlayerControls() {
         type="button"
         onClick={() => void playNext()}
         aria-label="Siguiente canción"
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
       >
         <SkipForward size={30} fill="currentColor" aria-hidden="true" />
       </button>

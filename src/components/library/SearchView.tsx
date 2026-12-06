@@ -87,10 +87,10 @@ export default function SearchView() {
 
   return (
     <div className="relative flex h-full flex-col">
-      <header className="shrink-0 bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <h1 className="mb-3 text-2xl font-bold text-white">Buscar</h1>
-        <div className="flex items-center gap-2 rounded-md bg-white pl-3 text-black">
-          <Search size={20} className="shrink-0 text-black/70" aria-hidden="true" />
+      <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
+        <h1 className="mb-3 text-2xl font-bold text-primary">Buscar</h1>
+        <div className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface pl-3 text-primary">
+          <Search size={20} className="shrink-0 text-muted" aria-hidden="true" />
           {/* text-base (16px) evita el zoom automático de iOS Safari al enfocar */}
           <input
             type="search"
@@ -103,14 +103,14 @@ export default function SearchView() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="¿Qué quieres escuchar?"
             aria-label="Buscar por título, artista o álbum"
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-base font-medium text-black placeholder:text-black/50 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-base font-medium text-primary placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Borrar búsqueda"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-black/70 active:scale-90"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:scale-90 active:text-primary"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -131,7 +131,7 @@ export default function SearchView() {
           </p>
         ) : matches.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="truncate text-base font-semibold text-white">
+            <p className="truncate text-base font-semibold text-primary">
               No hay resultados para &ldquo;{trimmed}&rdquo;
             </p>
             <p className="mt-1 text-sm text-muted">Prueba con otras palabras o revisa la ortografía.</p>
@@ -143,7 +143,7 @@ export default function SearchView() {
                 ? `Mostrando ${MAX_RESULTS} de ${matches.length} resultados`
                 : `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`}
             </p>
-            <ul className="touch-pan-y divide-y divide-white/[0.04]">
+            <ul className="touch-pan-y divide-y divide-border-subtle">
               {visible.map((track) => (
                 <li key={track.id}>
                   <TrackRow track={track} onPlay={handlePlay} onQueued={handleQueued} />

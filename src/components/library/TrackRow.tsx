@@ -163,7 +163,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
       >
         <TrackCover trackId={track.id} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
-          <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-white'}`}>
+          <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-primary'}`}>
             {track.title}
           </p>
           <p className="truncate text-xs text-muted">{track.artist}</p>
@@ -187,7 +187,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
               onRemove(track.id);
             }}
             aria-label={`Quitar ${track.title} de la playlist`}
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:text-white"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:text-primary"
           >
             <X size={18} aria-hidden="true" />
           </button>

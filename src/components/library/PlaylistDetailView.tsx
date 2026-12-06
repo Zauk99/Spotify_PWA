@@ -103,7 +103,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
         <button
           type="button"
           onClick={() => router.push('/library')}
-          className="flex min-h-[44px] items-center gap-2 text-sm text-white"
+          className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
           <span>Volver a biblioteca</span>
@@ -134,7 +134,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
           Esta playlist aún no tiene canciones. Pulsa &ldquo;Añadir canciones&rdquo; para empezar.
         </p>
       ) : (
-        <ul className="touch-pan-y divide-y divide-white/[0.04]">
+        <ul className="touch-pan-y divide-y divide-border-subtle">
           {tracks.map((track, index) => (
             <li key={track.id}>
               <TrackRow

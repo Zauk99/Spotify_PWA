@@ -36,14 +36,16 @@ export default function PlaylistHeader({
   return (
     <div
       className="px-4 pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]"
-      style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, var(--bg-base) 100%)` }}
+      style={{
+        background: `linear-gradient(to bottom, color-mix(in srgb, ${ambientColor} 42%, var(--bg-base)) 0%, var(--bg-base) 100%)`,
+      }}
     >
       <div className="mb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
           aria-label="Volver a biblioteca"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
         >
           <ArrowLeft size={24} aria-hidden="true" />
         </button>
@@ -53,7 +55,7 @@ export default function PlaylistHeader({
             type="button"
             onClick={onEdit}
             aria-label="Editar playlist"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
           >
             <Pencil size={20} aria-hidden="true" />
           </button>
@@ -62,7 +64,7 @@ export default function PlaylistHeader({
             onClick={onToggleDelete}
             aria-label="Eliminar playlist"
             className={`flex min-h-[44px] min-w-[44px] items-center justify-center active:scale-90 ${
-              confirmDelete ? 'text-red-400' : 'text-white'
+              confirmDelete ? 'text-red-500' : 'text-primary'
             }`}
           >
             <Trash2 size={20} aria-hidden="true" />
@@ -71,8 +73,8 @@ export default function PlaylistHeader({
       </div>
 
       {confirmDelete && (
-        <div className="mb-4 flex items-center justify-between gap-2 rounded-lg bg-elevated px-3 py-2">
-          <span className="text-xs text-white">¿Eliminar playlist? Las canciones se conservan.</span>
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated px-3 py-2">
+          <span className="text-xs text-primary">¿Eliminar playlist? Las canciones se conservan.</span>
           <button
             type="button"
             onClick={onConfirmDelete}
@@ -84,7 +86,7 @@ export default function PlaylistHeader({
       )}
 
       <div className="flex items-end gap-4">
-        <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md bg-elevated shadow-xl">
+        <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-subtle bg-elevated shadow-xl">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverUrl} alt={playlist.name} className="h-full w-full object-cover" />
@@ -93,9 +95,9 @@ export default function PlaylistHeader({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-bold text-white">{playlist.name}</h1>
+          <h1 className="truncate text-2xl font-bold text-primary">{playlist.name}</h1>
           {playlist.description && (
-            <p className="mt-1 truncate text-xs text-white/80">{playlist.description}</p>
+            <p className="mt-1 truncate text-xs text-muted">{playlist.description}</p>
           )}
           <p className="mt-1 text-xs text-muted">
             {trackCount} {trackCount === 1 ? 'canción' : 'canciones'}
@@ -107,7 +109,7 @@ export default function PlaylistHeader({
         <button
           type="button"
           onClick={onAddTracks}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-4 text-xs font-semibold text-white active:bg-surface-hover"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold text-primary active:bg-surface-hover"
         >
           <Plus size={16} aria-hidden="true" />
           <span>Añadir canciones</span>
