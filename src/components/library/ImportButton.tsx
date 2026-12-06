@@ -49,7 +49,7 @@ export default function ImportButton({
       aria-label={variant === 'icon' ? label : undefined}
       className={
         variant === 'primary'
-          ? `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-black transition-transform active:scale-95 ${
+          ? `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 ${
               importing ? 'pointer-events-none opacity-60' : ''
             }`
           : `flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-white transition-transform active:scale-90 active:bg-surface-hover ${

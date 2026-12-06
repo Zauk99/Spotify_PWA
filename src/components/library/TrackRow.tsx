@@ -134,7 +134,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
       {/* Fondo verde Spotify revelado al deslizar hacia la derecha */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 flex items-center bg-accent pl-5 text-white"
+        className="absolute inset-0 flex items-center bg-accent pl-5 text-accent-foreground"
       >
         <ListPlus
           size={22}

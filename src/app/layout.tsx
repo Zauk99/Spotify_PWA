@@ -6,6 +6,7 @@ import FullScreenPlayer from "@/components/player/FullScreenPlayer";
 import MiniPlayer from "@/components/player/MiniPlayer";
 import QueueSheet from "@/components/player/QueueSheet";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -50,9 +51,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex h-dvh flex-col overflow-hidden bg-base text-white">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex h-dvh flex-col overflow-hidden bg-base text-primary">
         {/* 1. Contenido: cada vista gestiona su cabecera fija y su scroll-area */}
         <main className="min-h-0 flex-1 overflow-hidden">
           {children}
@@ -64,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           fallback={
             <nav
               aria-hidden="true"
-              className="h-[57px] shrink-0 bg-[#121212] pb-[env(safe-area-inset-bottom)]"
+              className="h-[57px] shrink-0 bg-base pb-[env(safe-area-inset-bottom)]"
             />
           }
         >

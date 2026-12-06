@@ -36,7 +36,7 @@ export default function PlaylistHeader({
   return (
     <div
       className="px-4 pb-5 pt-[calc(0.75rem+env(safe-area-inset-top))]"
-      style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, #121212 100%)` }}
+      style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, var(--bg-base) 100%)` }}
     >
       <div className="mb-4 flex items-center justify-between">
         <button
@@ -128,7 +128,7 @@ export default function PlaylistHeader({
             disabled={trackCount === 0}
             onClick={onPlayAll}
             aria-label="Reproducir playlist"
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-accent text-black active:scale-90 disabled:opacity-40"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-accent text-accent-foreground active:scale-90 disabled:opacity-40"
           >
             <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
           </button>

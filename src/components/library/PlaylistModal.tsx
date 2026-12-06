@@ -110,7 +110,7 @@ function PlaylistForm({
         <button
           type="submit"
           disabled={!name.trim() || saving}
-          className="min-h-[44px] rounded-full bg-accent px-6 text-sm font-semibold text-black transition-transform active:scale-95 disabled:opacity-50"
+          className="min-h-[44px] rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 disabled:opacity-50"
         >
           {saving ? 'Guardando…' : playlist ? 'Guardar' : 'Crear'}
         </button>

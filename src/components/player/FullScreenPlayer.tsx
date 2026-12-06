@@ -41,7 +41,7 @@ export default function FullScreenPlayer() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
-        style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, #121212 100%)` }}
+        style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, var(--bg-base) 100%)` }}
       />
 
       <div className="relative z-10 flex flex-1 flex-col justify-between px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">

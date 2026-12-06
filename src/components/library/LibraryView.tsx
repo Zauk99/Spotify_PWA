@@ -8,6 +8,7 @@ import { initAudioController } from '@/lib/audioController';
 import type { ImportProgress } from '@/lib/importer';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import SettingsSheet from '@/components/settings/SettingsSheet';
 import ImportButton from './ImportButton';
 import LibraryHeader, { type LibraryFilter } from './LibraryHeader';
 import PlaylistList from './PlaylistList';
@@ -20,6 +21,7 @@ export default function LibraryView() {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const { toast, showToast } = useStatusToast();
@@ -97,6 +99,7 @@ export default function LibraryView() {
         filter={filter}
         onFilterChange={setFilter}
         onCreatePlaylist={() => setModalOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
         onImported={handleImported}
         onProgress={setProgress}
       />
@@ -134,7 +137,7 @@ export default function LibraryView() {
                 type="button"
                 onClick={handlePlayAll}
                 aria-label="Reproducir biblioteca"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-accent text-black active:scale-90"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-accent text-accent-foreground active:scale-90"
               >
                 <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
               </button>
@@ -174,6 +177,7 @@ export default function LibraryView() {
           showToast(`Playlist creada: ${created.name}`);
         }}
       />
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <StatusToast message={toast} />
     </div>
   );

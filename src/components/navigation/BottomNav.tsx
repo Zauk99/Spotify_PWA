@@ -22,7 +22,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="shrink-0 bg-black/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="shrink-0 bg-base/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
       <ul className="flex items-stretch justify-around">
         {NAV_ITEMS.map(({ href, label, Icon }) => {
@@ -33,7 +33,7 @@ export default function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-                  active ? "text-white" : "text-muted"
+                  active ? "text-primary" : "text-muted"
                 }`}
               >
                 <Icon

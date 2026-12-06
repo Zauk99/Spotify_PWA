@@ -1,6 +1,6 @@
 'use client';
 
-import { FolderPlus } from 'lucide-react';
+import { FolderPlus, Settings } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import type { ImportProgress } from '@/lib/importer';
 import ImportButton from './ImportButton';
@@ -14,6 +14,7 @@ interface LibraryHeaderProps {
   filter: LibraryFilter;
   onFilterChange: (filter: LibraryFilter) => void;
   onCreatePlaylist: () => void;
+  onOpenSettings: () => void;
   onImported: (tracks: TrackSummary[]) => void;
   onProgress: (progress: ImportProgress | null) => void;
 }
@@ -31,6 +32,7 @@ export default function LibraryHeader({
   filter,
   onFilterChange,
   onCreatePlaylist,
+  onOpenSettings,
   onImported,
   onProgress,
 }: LibraryHeaderProps) {
@@ -60,6 +62,14 @@ export default function LibraryHeader({
             onImported={onImported}
             onProgress={onProgress}
           />
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Abrir ajustes y temas"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-primary transition-transform active:scale-90 active:bg-surface-hover"
+          >
+            <Settings size={21} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -70,7 +80,7 @@ export default function LibraryHeader({
             type="button"
             onClick={() => onFilterChange(key)}
             className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
-              filter === key ? 'bg-accent text-black' : 'bg-surface text-white'
+              filter === key ? 'bg-accent text-accent-foreground' : 'bg-surface text-primary'
             }`}
           >
             {label}

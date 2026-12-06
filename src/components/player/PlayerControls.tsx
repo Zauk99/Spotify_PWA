@@ -50,7 +50,7 @@ export default function PlayerControls() {
         type="button"
         onClick={togglePlayPause}
         aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
-        className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-black transition-transform active:scale-95"
+        className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform active:scale-95"
       >
         {isPlaying ? (
           <Pause size={30} fill="currentColor" aria-hidden="true" />

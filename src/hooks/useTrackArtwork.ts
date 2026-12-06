@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getTrackCover } from '@/lib/db';
 
-const DEFAULT_AMBIENT = '#282828';
+const DEFAULT_AMBIENT = 'var(--bg-elevated)';
 
 interface LoadedArtwork {
   trackId: string;
