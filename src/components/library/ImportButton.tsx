@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { Loader2, Plus, Upload } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { importAudioFiles, type ImportProgress } from '@/lib/importer';
@@ -12,19 +12,17 @@ interface ImportButtonProps {
   onProgress?: (progress: ImportProgress | null) => void;
 }
 
+const ACCEPTED_AUDIO =
+  '.mp3,.m4a,.wav,.aac,.ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav';
+
 export default function ImportButton({
   variant = 'icon',
   label = 'Importar MP3',
   onImported,
   onProgress,
 }: ImportButtonProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputId = useId();
   const [importing, setImporting] = useState(false);
-
-  const handleOpenPicker = () => {
-    if (importing) return;
-    inputRef.current?.click();
-  };
 
   const handleFilesSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -46,47 +44,43 @@ export default function ImportButton({
   };
 
   return (
-    <>
+    <label
+      htmlFor={inputId}
+      aria-label={variant === 'icon' ? label : undefined}
+      className={
+        variant === 'primary'
+          ? `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-black transition-transform active:scale-95 ${
+              importing ? 'pointer-events-none opacity-60' : ''
+            }`
+          : `flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-white transition-transform active:scale-90 active:bg-surface-hover ${
+              importing ? 'pointer-events-none opacity-60' : ''
+            }`
+      }
+    >
       <input
-        ref={inputRef}
+        id={inputId}
         type="file"
-        accept="audio/*"
+        accept={ACCEPTED_AUDIO}
         multiple
+        disabled={importing}
         onChange={handleFilesSelected}
-        className="hidden"
-        aria-hidden="true"
-        tabIndex={-1}
+        className="sr-only"
       />
 
       {variant === 'primary' ? (
-        <button
-          type="button"
-          onClick={handleOpenPicker}
-          disabled={importing}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-black transition-transform active:scale-95 disabled:opacity-60"
-        >
+        <>
           {importing ? (
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />
           ) : (
             <Upload size={18} aria-hidden="true" />
           )}
           <span>{importing ? 'Importando…' : label}</span>
-        </button>
+        </>
+      ) : importing ? (
+        <Loader2 size={22} className="animate-spin text-accent" aria-hidden="true" />
       ) : (
-        <button
-          type="button"
-          onClick={handleOpenPicker}
-          disabled={importing}
-          aria-label={label}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white transition-transform active:scale-90 active:bg-surface-hover disabled:opacity-60"
-        >
-          {importing ? (
-            <Loader2 size={22} className="animate-spin text-accent" aria-hidden="true" />
-          ) : (
-            <Plus size={24} aria-hidden="true" />
-          )}
-        </button>
+        <Plus size={24} aria-hidden="true" />
       )}
-    </>
+    </label>
   );
 }

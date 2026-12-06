@@ -300,7 +300,7 @@ function readAudioDuration(file: File): Promise<number> {
       resolve(Number.isFinite(seconds) && seconds > 0 ? seconds : 0);
     };
 
-    const timer = window.setTimeout(() => finish(0), 4000);
+    const timer = window.setTimeout(() => finish(0), 1500);
     probe.onloadedmetadata = () => finish(probe.duration);
     probe.onerror = () => finish(0);
     probe.src = tempUrl;
@@ -326,6 +326,12 @@ export async function importSingleAudioFile(file: File): Promise<TrackSummary> {
   const createdAt = Date.now();
   const id = generateId();
 
+  // En iOS Safari PWA guardar un File directo en IndexedDB puede fallar;
+  // materializar un Blob explícito antes de la transacción evita el error.
+  const audioBlob = new Blob([await file.arrayBuffer()], {
+    type: file.type || 'audio/mpeg',
+  });
+
   const record: TrackRecord = {
     id,
     title: tags.title || titleFromFileName(file.name),
@@ -333,7 +339,7 @@ export async function importSingleAudioFile(file: File): Promise<TrackSummary> {
     album: tags.album || 'Álbum desconocido',
     duration,
     coverBlob: tags.coverBlob,
-    audioBlob: file,
+    audioBlob,
     createdAt,
   };
 
