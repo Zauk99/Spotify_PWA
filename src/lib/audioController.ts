@@ -18,7 +18,6 @@ type PlayerStore = ReturnType<typeof usePlayerStore.getState>;
 let audio: HTMLAudioElement | null = null;
 let currentObjectUrl: string | null = null;
 let isInitialized = false;
-let mediaHandlersRegistered = false;
 /** Descarta carátulas de pistas anteriores que terminen de procesarse tarde. */
 let artworkToken = 0;
 
@@ -106,7 +105,11 @@ export function initAudioController(): void {
 
   audioEl.addEventListener('durationchange', syncPositionState);
   audioEl.addEventListener('seeked', syncPositionState);
-  audioEl.addEventListener('playing', syncPositionState);
+  audioEl.addEventListener('playing', () => {
+    setPlaybackState('playing');
+    syncMediaSessionHandlers();
+    syncPositionState();
+  });
 
   audioEl.addEventListener('ended', () => {
     withStore((s) => void s._onTrackEnded());
@@ -129,7 +132,7 @@ export function initAudioController(): void {
     withStore((s) => s._setIsPlaying(true));
   });
 
-  registerMediaSessionHandlers();
+  syncMediaSessionHandlers();
 }
 
 // ─── Gestión de ObjectURLs (Cero Memory Leaks) ─────────────────────────────
@@ -160,6 +163,8 @@ export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<v
 
   try {
     await audioEl.play();
+    setPlaybackState('playing');
+    syncMediaSessionHandlers();
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       return;
@@ -209,14 +214,21 @@ export function stopPlayback(): void {
 // ─── MediaSession API (Parche iOS Lock Screen & Dynamic Island) ─────────────
 
 /**
- * Registra ÚNICAMENTE play, pause, previoustrack, nexttrack y seekto.
- * NO se registran seekbackward ni seekforward para evitar que iOS sustituya
- * los botones de pista por saltos de ±10 segundos.
+ * Re-aplica los handlers de MediaSession en el orden requerido por iOS:
+ * 1) Desactiva explícitamente `seekbackward` y `seekforward` (evita saltos ±10s).
+ * 2) Registra `play`, `pause`, `previoustrack`, `nexttrack` y `seekto`.
  */
-function registerMediaSessionHandlers(): void {
+function syncMediaSessionHandlers(): void {
   const session = getMediaSession();
-  if (!session || mediaHandlersRegistered) return;
-  mediaHandlersRegistered = true;
+  if (!session) return;
+
+  for (const disabledAction of ['seekbackward', 'seekforward'] as const) {
+    try {
+      session.setActionHandler(disabledAction, null);
+    } catch {
+      /* ignorar si no está soportada */
+    }
+  }
 
   const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
     ['play', () => {
@@ -240,15 +252,6 @@ function registerMediaSessionHandlers(): void {
       session.setActionHandler(action, handler);
     } catch {
       /* acción no soportada */
-    }
-  }
-
-  // Asegurar que iOS nunca muestre saltos de ±10s en lugar de cambiar pista
-  for (const disabledAction of ['seekbackward', 'seekforward'] as const) {
-    try {
-      session.setActionHandler(disabledAction, null);
-    } catch {
-      /* ignorar si no está soportada */
     }
   }
 }
