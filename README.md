@@ -90,7 +90,6 @@ npm run build
 
 ## Capturas de pantalla
 
-<!-- Sustituye los placeholders por capturas reales en móvil cuando las añadas -->
-| Biblioteca & Swipe to Queue | Reproductor a pantalla completa | Cola doble (`userQueue` + `contextQueue`) |
+| Inicio y Biblioteca | Reproductor a Pantalla Completa | Cola de Reproducción |
 | :---: | :---: | :---: |
-| *Próximamente* | *Próximamente* | *Próximamente* |
+| <img src="./docs/screenshots/home.png" width="240" alt="Inicio y Biblioteca" /> | <img src="./docs/screenshots/player.png" width="240" alt="Reproductor a Pantalla Completa" /> | <img src="./docs/screenshots/queue.png" width="240" alt="Cola de Reproducción" /> |
