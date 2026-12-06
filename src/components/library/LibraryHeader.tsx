@@ -1,0 +1,82 @@
+'use client';
+
+import { FolderPlus } from 'lucide-react';
+import type { TrackSummary } from '@/types/music';
+import type { ImportProgress } from '@/lib/importer';
+import ImportButton from './ImportButton';
+
+export type LibraryFilter = 'all' | 'playlists' | 'tracks';
+
+interface LibraryHeaderProps {
+  loading: boolean;
+  playlistCount: number;
+  trackCount: number;
+  filter: LibraryFilter;
+  onFilterChange: (filter: LibraryFilter) => void;
+  onCreatePlaylist: () => void;
+  onImported: (tracks: TrackSummary[]) => void;
+  onProgress: (progress: ImportProgress | null) => void;
+}
+
+const FILTERS: ReadonlyArray<[LibraryFilter, string]> = [
+  ['all', 'Todo'],
+  ['playlists', 'Playlists'],
+  ['tracks', 'Canciones'],
+];
+
+export default function LibraryHeader({
+  loading,
+  playlistCount,
+  trackCount,
+  filter,
+  onFilterChange,
+  onCreatePlaylist,
+  onImported,
+  onProgress,
+}: LibraryHeaderProps) {
+  return (
+    <header className="sticky top-0 z-10 bg-base/95 px-4 pb-2 pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-bold text-white">Tu biblioteca</h1>
+          <p className="text-xs text-muted">
+            {loading
+              ? 'Cargando…'
+              : `${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'} · ${trackCount} ${trackCount === 1 ? 'canción' : 'canciones'}`}
+          </p>
+        </div>
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={onCreatePlaylist}
+            aria-label="Nueva playlist"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white active:scale-90 active:bg-surface-hover"
+          >
+            <FolderPlus size={22} aria-hidden="true" />
+          </button>
+          <ImportButton
+            variant="icon"
+            label="Importar canciones MP3"
+            onImported={onImported}
+            onProgress={onProgress}
+          />
+        </div>
+      </div>
+
+      <div className="mt-2 flex items-center gap-2">
+        {FILTERS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onFilterChange(key)}
+            className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+              filter === key ? 'bg-accent text-black' : 'bg-surface text-white'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,139 @@
+'use client';
+
+import { ArrowLeft, ListMusic, Pencil, Play, Plus, Shuffle, Trash2 } from 'lucide-react';
+import type { Playlist } from '@/types/music';
+import { useTrackArtwork } from '@/hooks/useTrackArtwork';
+
+interface PlaylistHeaderProps {
+  playlist: Playlist;
+  trackCount: number;
+  shuffle: boolean;
+  confirmDelete: boolean;
+  onBack: () => void;
+  onEdit: () => void;
+  onToggleDelete: () => void;
+  onConfirmDelete: () => void;
+  onAddTracks: () => void;
+  onToggleShuffle: () => void;
+  onPlayAll: () => void;
+}
+
+export default function PlaylistHeader({
+  playlist,
+  trackCount,
+  shuffle,
+  confirmDelete,
+  onBack,
+  onEdit,
+  onToggleDelete,
+  onConfirmDelete,
+  onAddTracks,
+  onToggleShuffle,
+  onPlayAll,
+}: PlaylistHeaderProps) {
+  const { coverUrl, ambientColor } = useTrackArtwork(playlist.trackIds[0] ?? null);
+
+  return (
+    <div
+      className="px-4 pb-5 pt-3"
+      style={{ background: `linear-gradient(to bottom, ${ambientColor} 0%, #121212 100%)` }}
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Volver a biblioteca"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+        >
+          <ArrowLeft size={24} aria-hidden="true" />
+        </button>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label="Editar playlist"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
+          >
+            <Pencil size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleDelete}
+            aria-label="Eliminar playlist"
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center active:scale-90 ${
+              confirmDelete ? 'text-red-400' : 'text-white'
+            }`}
+          >
+            <Trash2 size={20} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {confirmDelete && (
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-lg bg-elevated px-3 py-2">
+          <span className="text-xs text-white">¿Eliminar playlist? Las canciones se conservan.</span>
+          <button
+            type="button"
+            onClick={onConfirmDelete}
+            className="min-h-[36px] shrink-0 rounded-full bg-red-500 px-3 text-xs font-semibold text-white"
+          >
+            Eliminar
+          </button>
+        </div>
+      )}
+
+      <div className="flex items-end gap-4">
+        <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md bg-elevated shadow-xl">
+          {coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverUrl} alt={playlist.name} className="h-full w-full object-cover" />
+          ) : (
+            <ListMusic size={40} className="text-muted" aria-hidden="true" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold text-white">{playlist.name}</h1>
+          {playlist.description && (
+            <p className="mt-1 truncate text-xs text-white/80">{playlist.description}</p>
+          )}
+          <p className="mt-1 text-xs text-muted">
+            {trackCount} {trackCount === 1 ? 'canción' : 'canciones'}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onAddTracks}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-4 text-xs font-semibold text-white active:bg-surface-hover"
+        >
+          <Plus size={16} aria-hidden="true" />
+          <span>Añadir canciones</span>
+        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onToggleShuffle}
+            aria-label={shuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center ${
+              shuffle ? 'text-accent' : 'text-muted'
+            }`}
+          >
+            <Shuffle size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            disabled={trackCount === 0}
+            onClick={onPlayAll}
+            aria-label="Reproducir playlist"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-accent text-black active:scale-90 disabled:opacity-40"
+          >
+            <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

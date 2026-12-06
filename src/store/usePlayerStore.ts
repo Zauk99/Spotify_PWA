@@ -30,8 +30,11 @@ const initialState: PlayerState = {
   userQueue: [],
   contextQueue: [],
   originalContextQueue: [],
+  contextName: null,
   shuffle: false,
   repeatMode: 'off',
+  isFullScreenOpen: false,
+  isQueueOpen: false,
 };
 
 // ─── Helpers internos ───────────────────────────────────────────────────────
@@ -199,6 +202,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     }));
   },
 
+  clearUserQueue() {
+    set({ userQueue: [] });
+  },
+
   reorderQueue(fromIndex: number, toIndex: number) {
     set((state) => {
       const queue = [...state.userQueue];
@@ -208,7 +215,23 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     });
   },
 
-  async setContextQueue(trackIds: string[], startIndex = 0) {
+  async playFromQueue(source: 'user' | 'context', index: number) {
+    const { userQueue, contextQueue } = get();
+    if (source === 'user') {
+      const target = userQueue[index];
+      if (!target) return;
+      set({ userQueue: userQueue.slice(index + 1) });
+      await loadAndPlayTrack(target, set);
+      return;
+    }
+
+    const target = contextQueue[index];
+    if (!target) return;
+    set({ contextQueue: contextQueue.slice(index + 1) });
+    await loadAndPlayTrack(target, set);
+  },
+
+  async setContextQueue(trackIds: string[], startIndex = 0, contextName = 'Tu biblioteca') {
     const { shuffle } = get();
 
     // Guardar el orden original siempre
@@ -224,6 +247,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     set({
       originalContextQueue: original,
       contextQueue: context,
+      contextName,
       userQueue: [], // Limpiar userQueue al cambiar de contexto (comportamiento Spotify)
     });
 
@@ -265,6 +289,17 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
       track: 'off',
     };
     set((state) => ({ repeatMode: cycle[state.repeatMode] }));
+  },
+
+  setFullScreenOpen(open: boolean) {
+    set({
+      isFullScreenOpen: open,
+      ...(open ? {} : { isQueueOpen: false }),
+    });
+  },
+
+  setQueueOpen(open: boolean) {
+    set({ isQueueOpen: open });
   },
 
   // ═══════════════════════════════════════════════════════════════════════════

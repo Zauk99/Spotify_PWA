@@ -70,10 +70,14 @@ export interface PlayerState {
   contextQueue: string[];
   /** Respaldo del orden original para restaurar al desactivar shuffle. */
   originalContextQueue: string[];
+  /** Nombre legible del contexto activo (ej. "Tu biblioteca" o nombre de playlist). */
+  contextName: string | null;
 
-  // ── Modos ──
+  // ── Modos y UI del reproductor ──
   shuffle: boolean;
   repeatMode: RepeatMode;
+  isFullScreenOpen: boolean;
+  isQueueOpen: boolean;
 }
 
 // ─── Player Actions ─────────────────────────────────────────────────────────
@@ -96,16 +100,24 @@ export interface PlayerActions {
   addToQueue: (trackId: string) => void;
   /** Elimina una pista de userQueue por su índice. */
   removeFromQueue: (index: number) => void;
+  /** Vacía por completo userQueue. */
+  clearUserQueue: () => void;
   /** Reordena userQueue moviendo un elemento. */
   reorderQueue: (fromIndex: number, toIndex: number) => void;
+  /** Salta y reproduce una pista directamente desde userQueue o contextQueue. */
+  playFromQueue: (source: 'user' | 'context', index: number) => Promise<void>;
   /** Carga una playlist/álbum como contexto de reproducción. */
-  setContextQueue: (trackIds: string[], startIndex?: number) => Promise<void>;
+  setContextQueue: (trackIds: string[], startIndex?: number, contextName?: string) => Promise<void>;
 
-  // ── Modos ──
+  // ── Modos y UI del reproductor ──
   /** Alterna shuffle (baraja/restaura solo contextQueue). */
   toggleShuffle: () => void;
   /** Cicla el modo de repetición: off → context → track → off. */
   cycleRepeatMode: () => void;
+  /** Abre o cierra el reproductor a pantalla completa. */
+  setFullScreenOpen: (open: boolean) => void;
+  /** Abre o cierra el panel de cola. */
+  setQueueOpen: (open: boolean) => void;
 
   // ── Sincronización interna (desde audioController) ──
   /** Actualiza currentTime (llamado por timeupdate del audio). */

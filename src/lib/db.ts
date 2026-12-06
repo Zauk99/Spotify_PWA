@@ -160,6 +160,32 @@ export async function getTrackMetadataBatch(ids: string[]): Promise<TrackMetadat
   return results;
 }
 
+/** Devuelve resúmenes ligeros (sin Blobs) de un lote de tracks por IDs en orden. */
+export async function getTrackSummariesBatch(ids: string[]): Promise<TrackSummary[]> {
+  if (ids.length === 0) return [];
+  const db = await getDB();
+  const tx = db.transaction('tracks', 'readonly');
+  const store = tx.objectStore('tracks');
+
+  const results: TrackSummary[] = [];
+  for (const id of ids) {
+    const record = await store.get(id);
+    if (record) {
+      results.push({
+        id: record.id,
+        title: record.title,
+        artist: record.artist,
+        album: record.album,
+        duration: record.duration,
+        createdAt: record.createdAt,
+      });
+    }
+  }
+
+  await tx.done;
+  return results;
+}
+
 /** Elimina una pista de IndexedDB (libera el Blob de la DB). */
 export async function deleteTrack(id: string): Promise<void> {
   const db = await getDB();

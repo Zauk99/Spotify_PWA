@@ -1,55 +1,47 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Music2, Play, Shuffle } from 'lucide-react';
-import type { TrackSummary } from '@/types/music';
-import { getAllTrackSummaries } from '@/lib/db';
+import type { Playlist, TrackSummary } from '@/types/music';
+import { getAllPlaylists, getAllTrackSummaries } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
 import type { ImportProgress } from '@/lib/importer';
+import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import ImportButton from './ImportButton';
+import LibraryHeader, { type LibraryFilter } from './LibraryHeader';
+import PlaylistList from './PlaylistList';
+import PlaylistModal from './PlaylistModal';
 import StatusToast from './StatusToast';
 import TrackRow from './TrackRow';
 
 export default function LibraryView() {
   const [tracks, setTracks] = useState<TrackSummary[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const { toast, showToast } = useStatusToast();
 
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-    }, 2200);
-  }, []);
-
   useEffect(() => {
     let active = true;
-    getAllTrackSummaries()
-      .then((list) => {
-        if (active) setTracks(list);
+    Promise.all([getAllTrackSummaries(), getAllPlaylists()])
+      .then(([trackList, playlistList]) => {
+        if (!active) return;
+        setTracks(trackList);
+        setPlaylists(playlistList);
       })
-      .catch((err) => {
-        console.error('[LibraryView] Error leyendo IndexedDB:', err);
-      })
+      .catch((err) => console.error('[LibraryView] Error leyendo IndexedDB:', err))
       .finally(() => {
         if (active) setLoading(false);
       });
-
     return () => {
       active = false;
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
     };
   }, []);
 
@@ -57,9 +49,7 @@ export default function LibraryView() {
     (added: TrackSummary[]) => {
       setTracks((prev) => [...[...added].reverse(), ...prev]);
       showToast(
-        added.length === 1
-          ? `Importada: ${added[0].title}`
-          : `${added.length} canciones importadas`,
+        added.length === 1 ? `Importada: ${added[0].title}` : `${added.length} canciones importadas`,
       );
     },
     [showToast],
@@ -70,52 +60,47 @@ export default function LibraryView() {
       const index = tracks.findIndex((t) => t.id === trackId);
       if (index < 0) return;
       initAudioController();
-      void setContextQueue(
-        tracks.map((t) => t.id),
-        index,
-      );
+      void setContextQueue(tracks.map((t) => t.id), index, 'Tu biblioteca');
     },
     [tracks, setContextQueue],
+  );
+
+  const handlePlayPlaylist = useCallback(
+    (pl: Playlist) => {
+      if (pl.trackIds.length === 0) return;
+      initAudioController();
+      void setContextQueue(pl.trackIds, 0, pl.name);
+    },
+    [setContextQueue],
   );
 
   const handlePlayAll = () => {
     if (tracks.length === 0) return;
     initAudioController();
-    void setContextQueue(
-      tracks.map((t) => t.id),
-      0,
-    );
+    void setContextQueue(tracks.map((t) => t.id), 0, 'Tu biblioteca');
   };
 
   const handleQueued = useCallback(
-    (track: TrackSummary) => {
-      showToast(`Añadida a la cola: ${track.title}`);
-    },
+    (track: TrackSummary) => showToast(`Añadida a la cola: ${track.title}`),
     [showToast],
   );
 
+  const showPlaylists = filter === 'all' || filter === 'playlists';
+  const showTracks = filter === 'all' || filter === 'tracks';
+
   return (
     <div className="relative flex min-h-full flex-col pb-6">
-      {/* Cabecera */}
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-base/95 px-4 py-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold text-white">Tu biblioteca</h1>
-          <p className="text-xs text-muted">
-            {loading
-              ? 'Cargando…'
-              : `${tracks.length} ${tracks.length === 1 ? 'canción local' : 'canciones locales'}`}
-          </p>
-        </div>
+      <LibraryHeader
+        loading={loading}
+        playlistCount={playlists.length}
+        trackCount={tracks.length}
+        filter={filter}
+        onFilterChange={setFilter}
+        onCreatePlaylist={() => setModalOpen(true)}
+        onImported={handleImported}
+        onProgress={setProgress}
+      />
 
-        <ImportButton
-          variant="icon"
-          label="Importar canciones MP3"
-          onImported={handleImported}
-          onProgress={setProgress}
-        />
-      </header>
-
-      {/* Progreso de importación */}
       {progress && progress.total > 0 && (
         <div className="mx-4 mb-2 rounded-md bg-surface px-3 py-2 text-xs text-muted">
           <p className="truncate">
@@ -125,17 +110,20 @@ export default function LibraryView() {
         </div>
       )}
 
-      {/* Controles rápidos de reproducción */}
-      {tracks.length > 0 && (
-        <div className="flex items-center justify-between px-4 pb-3 pt-1">
+      {showPlaylists && (
+        <PlaylistList playlists={playlists} onCreateClick={() => setModalOpen(true)} onPlayPlaylist={handlePlayPlaylist} />
+      )}
+
+      {showTracks && tracks.length > 0 && (
+        <div className="flex items-center justify-between px-4 pb-2 pt-1">
           <p className="text-xs text-muted">Desliza a la derecha para encolar</p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={toggleShuffle}
-              aria-label={shuffle ? 'Desactivar modo aleatorio' : 'Activar modo aleatorio'}
+              aria-label={shuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
               aria-pressed={shuffle}
-              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-transform active:scale-90 ${
+              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full active:scale-90 ${
                 shuffle ? 'text-accent' : 'text-muted'
               }`}
             >
@@ -145,7 +133,7 @@ export default function LibraryView() {
               type="button"
               onClick={handlePlayAll}
               aria-label="Reproducir biblioteca"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-accent text-black transition-transform active:scale-90"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-accent text-black active:scale-90"
             >
               <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
             </button>
@@ -153,9 +141,8 @@ export default function LibraryView() {
         </div>
       )}
 
-      {/* Listado o estado vacío */}
-      {!loading && tracks.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      {showTracks && !loading && tracks.length === 0 && (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-muted">
             <Music2 size={32} aria-hidden="true" />
           </div>
@@ -163,27 +150,28 @@ export default function LibraryView() {
           <p className="mt-1 mb-6 max-w-xs text-sm text-muted">
             Importa tus archivos MP3 locales para escucharlos sin conexión y sin anuncios.
           </p>
-          <ImportButton
-            variant="primary"
-            label="Importar archivos MP3"
-            onImported={handleImported}
-            onProgress={setProgress}
-          />
+          <ImportButton variant="primary" label="Importar archivos MP3" onImported={handleImported} onProgress={setProgress} />
         </div>
-      ) : (
+      )}
+
+      {showTracks && tracks.length > 0 && (
         <ul className="touch-pan-y divide-y divide-white/[0.04]">
           {tracks.map((track) => (
             <li key={track.id}>
-              <TrackRow
-                track={track}
-                onPlay={handlePlayTrack}
-                onQueued={handleQueued}
-              />
+              <TrackRow track={track} onPlay={handlePlayTrack} onQueued={handleQueued} />
             </li>
           ))}
         </ul>
       )}
 
+      <PlaylistModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSaved={(created) => {
+          setPlaylists((prev) => [created, ...prev]);
+          showToast(`Playlist creada: ${created.name}`);
+        }}
+      />
       <StatusToast message={toast} />
     </div>
   );

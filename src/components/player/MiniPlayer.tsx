@@ -26,11 +26,24 @@ export default function MiniPlayer() {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
   const playNext = usePlayerStore((s) => s.playNext);
+  const setFullScreenOpen = usePlayerStore((s) => s.setFullScreenOpen);
 
   if (!currentTrackId) return null;
 
   return (
-    <div className="relative mx-2 mb-1 flex h-14 shrink-0 items-center gap-3 rounded-md bg-surface pl-2 pr-1">
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label="Abrir reproductor a pantalla completa"
+      onClick={() => setFullScreenOpen(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setFullScreenOpen(true);
+        }
+      }}
+      className="relative mx-2 mb-1 flex h-14 shrink-0 cursor-pointer items-center gap-3 rounded-md bg-surface pl-2 pr-1"
+    >
       <TrackCover trackId={currentTrackId} className="h-10 w-10" />
 
       <div className="min-w-0 flex-1">
@@ -42,7 +55,10 @@ export default function MiniPlayer() {
 
       <button
         type="button"
-        onClick={togglePlayPause}
+        onClick={(e) => {
+          e.stopPropagation();
+          togglePlayPause();
+        }}
         aria-label={isPlaying ? "Pausar" : "Reproducir"}
         className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
       >
@@ -54,7 +70,10 @@ export default function MiniPlayer() {
       </button>
       <button
         type="button"
-        onClick={() => void playNext()}
+        onClick={(e) => {
+          e.stopPropagation();
+          void playNext();
+        }}
         aria-label="Siguiente"
         className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white active:scale-90"
       >

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type TouchEvent } from 'react';
-import { ListPlus } from 'lucide-react';
+import { ListPlus, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
@@ -10,6 +10,7 @@ interface TrackRowProps {
   track: TrackSummary;
   onPlay: (trackId: string) => void;
   onQueued?: (track: TrackSummary) => void;
+  onRemove?: (trackId: string) => void;
 }
 
 const SWIPE_TRIGGER_PX = 56;
@@ -33,7 +34,7 @@ function computeElasticOffset(rawDeltaX: number): number {
   return Math.min(SWIPE_MAX_PX, elastic);
 }
 
-export default function TrackRow({ track, onPlay, onQueued }: TrackRowProps) {
+export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRowProps) {
   const isActive = usePlayerStore((s) => s.currentTrackId === track.id);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
 
@@ -43,15 +44,12 @@ export default function TrackRow({ track, onPlay, onQueued }: TrackRowProps) {
   const offsetRef = useRef(0);
   const directionRef = useRef<'horizontal' | 'vertical' | null>(null);
   const didSwipeRef = useRef(false);
-
   const [thresholdReached, setThresholdReached] = useState(false);
 
   const applyTransform = (x: number, withTransition: boolean) => {
     const el = rowRef.current;
     if (!el) return;
-    el.style.transition = withTransition
-      ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
-      : 'none';
+    el.style.transition = withTransition ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
     el.style.transform = `translate3d(${x}px, 0, 0)`;
     el.style.willChange = withTransition ? 'auto' : 'transform';
   };
@@ -164,22 +162,15 @@ export default function TrackRow({ track, onPlay, onQueued }: TrackRowProps) {
         className="relative flex min-h-[60px] w-full items-center gap-3 bg-base px-4 py-2 active:bg-surface-hover"
       >
         <TrackCover trackId={track.id} className="h-12 w-12" />
-
         <div className="min-w-0 flex-1">
-          <p
-            className={`truncate text-sm font-medium ${
-              isActive ? 'text-accent' : 'text-white'
-            }`}
-          >
+          <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-white'}`}>
             {track.title}
           </p>
           <p className="truncate text-xs text-muted">{track.artist}</p>
         </div>
-
         <span className="shrink-0 text-xs tabular-nums text-muted">
           {formatDuration(track.duration)}
         </span>
-
         <button
           type="button"
           onClick={handleQueueButtonClick}
@@ -188,6 +179,19 @@ export default function TrackRow({ track, onPlay, onQueued }: TrackRowProps) {
         >
           <ListPlus size={20} aria-hidden="true" />
         </button>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove(track.id);
+            }}
+            aria-label={`Quitar ${track.title} de la playlist`}
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted active:text-white"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );

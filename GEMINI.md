@@ -30,9 +30,9 @@
 - [x] **Fase 1 (Cimientos):** `music.ts`, `db.ts`, `usePlayerStore.ts` y `audioController.ts` creados y compilando sin errores.
 - [x] **Fase 2 (Layout y MiniPlayer):** Estructura `100dvh`, `BottomNav` con `safe-area` y `MiniPlayer` funcional.
 - [x] **Fase 3 (Importador y Biblioteca):** Lectura de archivos MP3 locales, extracción de metadatos/carátulas y listado con `TrackRow` + *Swipe to Queue*.
-- [ ] **Fase 4 (FullScreen, Cola y Playlists):** `FullScreenPlayer` desplegable, vista de doble cola `QueueSheet` y CRUD completo de Playlists.
+- [x] **Fase 4 (FullScreen, Cola y Playlists):** `FullScreenPlayer` desplegable, vista de doble cola `QueueSheet` y CRUD completo de Playlists.
 - [ ] **Fase 5 (Cierre MVP y PWA):** Buscador instantáneo, `manifest.json`, Service Worker offline y pruebas táctiles en iOS.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Archivo(s) en los que estoy trabajando ahora:** Fase 4 — `src/components/player/FullScreenPlayer.tsx`, `src/components/player/QueueSheet.tsx`, CRUD de Playlists
-- **Qué necesito hacer o qué error me está dando:** Implementar `FullScreenPlayer` desplegable (Bottom Sheet por GPU), panel de doble cola `QueueSheet` (`userQueue` + `contextQueue`) y CRUD completo de Playlists. Ruta `/search` pendiente para Fase 5.
+- **Archivo(s) en los que estoy trabajando ahora:** Fase 5 — `src/app/search/page.tsx`, `public/manifest.json`, Service Worker offline
+- **Qué necesito hacer o qué error me está dando:** Implementar buscador instantáneo (`/search`), `manifest.json`, Service Worker para funcionamiento offline completo y pruebas táctiles finales en iOS.

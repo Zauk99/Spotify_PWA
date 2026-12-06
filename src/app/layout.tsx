@@ -1,7 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import BottomNav from "@/components/navigation/BottomNav";
+import FullScreenPlayer from "@/components/player/FullScreenPlayer";
 import MiniPlayer from "@/components/player/MiniPlayer";
+import QueueSheet from "@/components/player/QueueSheet";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,7 +49,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 2. MiniPlayer flotante sobre la barra inferior */}
         <MiniPlayer />
         {/* 3. BottomNav fija */}
-        <BottomNav />
+        <Suspense
+          fallback={
+            <nav
+              aria-hidden="true"
+              className="h-[57px] shrink-0 bg-[#121212] pb-[env(safe-area-inset-bottom)]"
+            />
+          }
+        >
+          <BottomNav />
+        </Suspense>
+        {/* 4. Capas desplegables GPU (permanecen montadas) */}
+        <FullScreenPlayer />
+        <QueueSheet />
       </body>
     </html>
   );
