@@ -10,7 +10,7 @@
   4. `mobile-60fps-motion`: Animaciones exclusivas por GPU (`translate3d`, `scale`, `opacity`), gesto *Swipe to Queue* y desplegables tipo *Bottom Sheet*.
 
 ## 2. Mapa de Archivos Clave y Contratos
-- `src/types/music.ts`: Interfaces `TrackMetadata`, `TrackRecord`, `Playlist`, `PlayerState`, `RepeatMode`.
+- `src/types/music.ts`: Interfaces `TrackMetadata`, `TrackSummary` (metadatos sin Blobs, único formato permitido en Zustand), `TrackRecord`, `Playlist`, `PlayerState`, `PlayerActions`, `RepeatMode`.
 - `src/lib/db.ts`: Configuración de IndexedDB con almacenes separados `tracks` (metadatos + `audioBlob`) y `playlists` (solo referencias `trackIds: string[]`).
 - `src/store/usePlayerStore.ts`: Máquina de estados de reproducción (`currentTrackId`, `userQueue`, `contextQueue`, `originalContextQueue`, `isPlaying`, `shuffle`, `repeatMode`).
 - `src/lib/audioController.ts`: Instancia única de `Audio`, revocación de `ObjectURL` y controles de pantalla de bloqueo.
@@ -27,11 +27,11 @@
 ## 4. Estado Actual del Desarrollo (Checklist de Progreso)
 *(Marca con [x] lo que ya esté funcionando antes de pegar este archivo en el chat)*
 - [x] **Fase 1 (Cimientos):** `music.ts`, `db.ts`, `usePlayerStore.ts` y `audioController.ts` creados y compilando sin errores.
-- [ ] **Fase 2 (Layout y MiniPlayer):** Estructura `100dvh`, `BottomNav` con `safe-area` y `MiniPlayer` funcional.
+- [x] **Fase 2 (Layout y MiniPlayer):** Estructura `100dvh`, `BottomNav` con `safe-area` y `MiniPlayer` funcional.
 - [ ] **Fase 3 (Importador y Biblioteca):** Lectura de archivos MP3 locales, extracción de metadatos/carátulas y listado con `TrackRow` + *Swipe to Queue*.
 - [ ] **Fase 4 (FullScreen, Cola y Playlists):** `FullScreenPlayer` desplegable, vista de doble cola `QueueSheet` y CRUD completo de Playlists.
 - [ ] **Fase 5 (Cierre MVP y PWA):** Buscador instantáneo, `manifest.json`, Service Worker offline y pruebas táctiles en iOS.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Archivo(s) en los que estoy trabajando ahora:** Fase 2 — `src/app/layout.tsx`, `src/app/globals.css`, `src/components/navigation/BottomNav.tsx`, `src/components/player/MiniPlayer.tsx`
-- **Qué necesito hacer o qué error me está dando:** Implementar el layout mobile-first `100dvh` con `BottomNav` (safe-area) y `MiniPlayer` flotante funcional conectado a `usePlayerStore`.
+- **Archivo(s) en los que estoy trabajando ahora:** Fase 3 — `src/components/library/TrackRow.tsx`, importador de MP3 (`src/lib/importer.ts`), `src/app/library/page.tsx`
+- **Qué necesito hacer o qué error me está dando:** Leer archivos MP3 locales, extraer metadatos/carátulas, guardarlos como `TrackRecord` en IndexedDB y listarlos con `TrackRow` + gesto *Swipe to Queue*. Rutas `/search` y `/library` enlazadas desde `BottomNav` aún no existen.

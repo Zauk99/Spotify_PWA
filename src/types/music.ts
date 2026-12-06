@@ -22,6 +22,9 @@ export interface TrackMetadata {
   createdAt: number;
 }
 
+/** Metadatos sin Blobs: único formato permitido dentro de Zustand. */
+export type TrackSummary = Omit<TrackMetadata, 'coverBlob'>;
+
 /**
  * Registro completo almacenado en IndexedDB (store `tracks`).
  * Extiende los metadatos añadiendo el archivo binario MP3.
@@ -51,7 +54,7 @@ export interface PlayerState {
   // ── Pista activa ──
   currentTrackId: string | null;
   /** Metadatos cacheados de la pista activa (sin audioBlob). */
-  currentTrackMeta: TrackMetadata | null;
+  currentTrackMeta: TrackSummary | null;
   isPlaying: boolean;
 
   // ── Progreso ──
@@ -112,7 +115,7 @@ export interface PlayerActions {
   /** Marca la pista como terminada (llamado por ended). */
   _onTrackEnded: () => Promise<void>;
   /** Establece metadatos de la pista actual en el store. */
-  _setCurrentTrackMeta: (meta: TrackMetadata | null) => void;
+  _setCurrentTrackMeta: (meta: TrackSummary | null) => void;
   /** Fuerza el estado isPlaying (sincronización con audio real). */
   _setIsPlaying: (playing: boolean) => void;
 }

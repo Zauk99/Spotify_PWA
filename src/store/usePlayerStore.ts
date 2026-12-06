@@ -7,8 +7,8 @@
 'use client';
 
 import { create } from 'zustand';
-import type { PlayerState, PlayerActions, TrackMetadata, RepeatMode } from '@/types/music';
-import { getTrackMetadata, getTrackRecord } from '@/lib/db';
+import type { PlayerState, PlayerActions, TrackSummary, RepeatMode } from '@/types/music';
+import { getTrackRecord } from '@/lib/db';
 
 // ─── Fisher-Yates Shuffle ───────────────────────────────────────────────────
 function fisherYatesShuffle<T>(array: T[]): T[] {
@@ -41,26 +41,38 @@ const initialState: PlayerState = {
  * y delega la reproducción real al audioController (importado dinámicamente
  * para evitar dependencias circulares y problemas SSR).
  */
+// Token incremental: descarta cargas obsoletas si el usuario cambia de pista rápido.
+let loadToken = 0;
+
 async function loadAndPlayTrack(
   trackId: string,
   set: (partial: Partial<PlayerState>) => void,
 ): Promise<void> {
-  const meta = await getTrackMetadata(trackId);
-  if (!meta) return;
+  const token = ++loadToken;
 
-  set({
-    currentTrackId: trackId,
-    currentTrackMeta: meta,
-    currentTime: 0,
-    duration: meta.duration,
-    isPlaying: true,
-  });
+  // El ID se fija de forma síncrona (la UI responde al instante)
+  set({ currentTrackId: trackId, currentTime: 0, isPlaying: true });
 
-  // Import dinámico para romper la dependencia circular store ↔ audioController
-  const { loadTrack } = await import('@/lib/audioController');
-  const record = await getTrackRecord(trackId);
-  if (record) {
-    await loadTrack(record.audioBlob, meta);
+  try {
+    const record = await getTrackRecord(trackId);
+    if (token !== loadToken) return;
+    if (!record) {
+      set({ isPlaying: false });
+      return;
+    }
+
+    // Los Blobs quedan en variables locales; a Zustand solo llega el resumen.
+    const { audioBlob, coverBlob, ...summary } = record;
+    const summaryForStore: TrackSummary = summary;
+    set({ currentTrackMeta: summaryForStore, duration: summary.duration });
+
+    // Import dinámico para romper la dependencia circular store ↔ audioController
+    const { loadTrack } = await import('@/lib/audioController');
+    if (token !== loadToken) return;
+    await loadTrack(audioBlob, { ...summary, coverBlob });
+  } catch (err) {
+    console.error('[usePlayerStore] No se pudo cargar la pista:', trackId, err);
+    if (token === loadToken) set({ isPlaying: false });
   }
 }
 
@@ -280,7 +292,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     await get().playNext();
   },
 
-  _setCurrentTrackMeta(meta: TrackMetadata | null) {
+  _setCurrentTrackMeta(meta: TrackSummary | null) {
     set({ currentTrackMeta: meta });
   },
 

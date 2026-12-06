@@ -86,6 +86,12 @@ export async function getTrackMetadata(id: string): Promise<TrackMetadata | unde
   return metadata;
 }
 
+/** Recupera solo la carátula de una pista (para miniaturas en la UI). */
+export async function getTrackCover(id: string): Promise<Blob | undefined> {
+  const record = await getTrackRecord(id);
+  return record?.coverBlob;
+}
+
 /** Devuelve todos los metadatos de tracks (sin audioBlob) ordenados por createdAt desc. */
 export async function getAllTrackMetadata(): Promise<TrackMetadata[]> {
   const db = await getDB();

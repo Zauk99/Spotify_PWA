@@ -14,6 +14,7 @@ import type { TrackMetadata } from '@/types/music';
 // ─── Estado privado del módulo ──────────────────────────────────────────────
 let audio: HTMLAudioElement | null = null;
 let currentObjectUrl: string | null = null;
+let currentCoverUrl: string | null = null;
 let isInitialized = false;
 
 // ─── Inicialización lazy ────────────────────────────────────────────────────
@@ -161,8 +162,18 @@ export function stopPlayback(): void {
     currentObjectUrl = null;
   }
 
+  revokeCoverUrl();
+
   audioEl.removeAttribute('src');
   audioEl.load(); // Libera el buffer del navegador
+}
+
+/** Revoca la ObjectURL de la carátula usada por MediaSession. */
+function revokeCoverUrl(): void {
+  if (currentCoverUrl) {
+    URL.revokeObjectURL(currentCoverUrl);
+    currentCoverUrl = null;
+  }
 }
 
 // ─── MediaSession API ───────────────────────────────────────────────────────
@@ -175,12 +186,11 @@ function updateMediaSession(meta: TrackMetadata): void {
   if (!('mediaSession' in navigator)) return;
 
   // ── Metadata ──
+  revokeCoverUrl(); // Libera la carátula de la pista anterior
   const artwork: MediaImage[] = [];
   if (meta.coverBlob) {
-    const coverUrl = URL.createObjectURL(meta.coverBlob);
-    artwork.push({ src: coverUrl, sizes: '512x512', type: meta.coverBlob.type });
-    // Nota: este coverUrl se libera cuando se actualice la próxima pista
-    // (el navegador lo maneja internamente para mediaSession artwork).
+    currentCoverUrl = URL.createObjectURL(meta.coverBlob);
+    artwork.push({ src: currentCoverUrl, sizes: '512x512', type: meta.coverBlob.type });
   }
 
   navigator.mediaSession.metadata = new MediaMetadata({
