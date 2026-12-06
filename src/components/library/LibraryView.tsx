@@ -5,7 +5,11 @@ import { Music2, Play, Shuffle } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import { getAllPlaylists, getAllTrackSummaries } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
-import type { ImportProgress } from '@/lib/importer';
+import {
+  formatImportResultToast,
+  type ImportBatchResult,
+  type ImportProgress,
+} from '@/lib/importer';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import SettingsSheet from '@/components/settings/SettingsSheet';
@@ -48,11 +52,11 @@ export default function LibraryView() {
   }, []);
 
   const handleImported = useCallback(
-    (added: TrackSummary[]) => {
-      setTracks((prev) => [...[...added].reverse(), ...prev]);
-      showToast(
-        added.length === 1 ? `Importada: ${added[0].title}` : `${added.length} canciones importadas`,
-      );
+    (result: ImportBatchResult) => {
+      if (result.imported.length > 0) {
+        setTracks((prev) => [...[...result.imported].reverse(), ...prev]);
+      }
+      showToast(formatImportResultToast(result));
     },
     [showToast],
   );
@@ -104,7 +108,7 @@ export default function LibraryView() {
         onProgress={setProgress}
       />
 
-      <div className="scroll-area min-h-0 flex-1 pb-6 pt-1">
+      <div className="scroll-area min-h-0 flex-1 pb-36 pt-1">
         {progress && progress.total > 0 && (
           <div className="mx-4 mb-2 rounded-md bg-surface px-3 py-2 text-xs text-muted">
             <p className="truncate">

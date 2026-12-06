@@ -1,8 +1,7 @@
 'use client';
 
 import { FolderPlus, Settings } from 'lucide-react';
-import type { TrackSummary } from '@/types/music';
-import type { ImportProgress } from '@/lib/importer';
+import type { ImportBatchResult, ImportProgress } from '@/lib/importer';
 import ImportButton from './ImportButton';
 
 export type LibraryFilter = 'all' | 'playlists' | 'tracks';
@@ -15,7 +14,7 @@ interface LibraryHeaderProps {
   onFilterChange: (filter: LibraryFilter) => void;
   onCreatePlaylist: () => void;
   onOpenSettings: () => void;
-  onImported: (tracks: TrackSummary[]) => void;
+  onImported: (result: ImportBatchResult) => void;
   onProgress: (progress: ImportProgress | null) => void;
 }
 

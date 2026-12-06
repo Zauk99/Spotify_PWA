@@ -2,13 +2,16 @@
 
 import { useId, useState, type ChangeEvent } from 'react';
 import { Loader2, Plus, Upload } from 'lucide-react';
-import type { TrackSummary } from '@/types/music';
-import { importAudioFiles, type ImportProgress } from '@/lib/importer';
+import {
+  importAudioFiles,
+  type ImportBatchResult,
+  type ImportProgress,
+} from '@/lib/importer';
 
 interface ImportButtonProps {
   variant?: 'icon' | 'primary';
   label?: string;
-  onImported: (tracks: TrackSummary[]) => void;
+  onImported: (result: ImportBatchResult) => void;
   onProgress?: (progress: ImportProgress | null) => void;
 }
 
@@ -30,11 +33,11 @@ export default function ImportButton({
 
     setImporting(true);
     try {
-      const added = await importAudioFiles(files, (progress) => {
+      const result = await importAudioFiles(files, (progress) => {
         onProgress?.(progress);
       });
-      if (added.length > 0) {
-        onImported(added);
+      if (result.imported.length > 0 || result.skippedDuplicates > 0) {
+        onImported(result);
       }
     } finally {
       setImporting(false);

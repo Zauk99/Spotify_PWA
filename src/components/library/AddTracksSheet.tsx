@@ -61,7 +61,7 @@ export default function AddTracksSheet({
   return (
     <div
       aria-hidden={!open}
-      className={`fixed inset-0 z-50 ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      className={`fixed inset-0 z-[60] ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
       <div
         onClick={onClose}

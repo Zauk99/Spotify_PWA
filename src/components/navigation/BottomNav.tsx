@@ -22,7 +22,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="shrink-0 border-t border-border-subtle pt-1.5 pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-12px))] backdrop-blur-md"
+      className="h-auto w-full border-t border-border-subtle pt-1.5 pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-12px))] backdrop-blur-md"
       style={{
         backgroundColor: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
       }}

@@ -6,7 +6,7 @@
 //   revoca obligatoriamente el ObjectURL al terminar.
 
 import type { TrackRecord, TrackSummary } from '@/types/music';
-import { addTrack } from '@/lib/db';
+import { addTrack, getAllTrackSummaries } from '@/lib/db';
 
 interface ParsedTags {
   title?: string;
@@ -19,6 +19,11 @@ export interface ImportProgress {
   completed: number;
   total: number;
   currentFileName: string;
+}
+
+export interface ImportBatchResult {
+  imported: TrackSummary[];
+  skippedDuplicates: number;
 }
 
 // ─── Helpers de generación de ID y fallback ─────────────────────────────────
@@ -40,6 +45,64 @@ function generateId(): string {
 function titleFromFileName(fileName: string): string {
   const withoutExt = fileName.replace(/\.[^/.]+$/, '').trim();
   return withoutExt || 'Pista sin título';
+}
+
+const GENERIC_TITLES = new Set(['pista sin título', 'unknown', 'untitled', 'track']);
+
+/** Clave normalizada `title::artist` (null si el título es vacío o genérico). */
+function buildTrackSignature(title: string, artist: string): string | null {
+  const cleanTitle = title.trim().toLowerCase();
+  if (!cleanTitle || GENERIC_TITLES.has(cleanTitle)) return null;
+  return `${cleanTitle}::${artist.trim().toLowerCase()}`;
+}
+
+/** Calcula SHA-256 sobre el ArrayBuffer ya leído, con fallback `size::name`. */
+async function computeContentHash(buffer: ArrayBuffer, file: File): Promise<string> {
+  if (
+    typeof crypto !== 'undefined' &&
+    crypto.subtle &&
+    typeof crypto.subtle.digest === 'function'
+  ) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', buffer);
+      const bytes = new Uint8Array(digest);
+      let hex = '';
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0');
+      }
+      return hex;
+    } catch {
+      /* fallback abajo */
+    }
+  }
+  return `${file.size}::${file.name.trim().toLowerCase()}`;
+}
+
+/** Formatea el mensaje resumen tras finalizar la importación de un lote. */
+export function formatImportResultToast({
+  imported,
+  skippedDuplicates,
+}: ImportBatchResult): string {
+  if (imported.length === 0 && skippedDuplicates > 0) {
+    return skippedDuplicates === 1
+      ? 'Esta canción ya estaba en tu biblioteca'
+      : 'Todas las canciones ya estaban en tu biblioteca';
+  }
+  if (imported.length > 0 && skippedDuplicates > 0) {
+    const addedText =
+      imported.length === 1
+        ? '1 canción importada'
+        : `${imported.length} canciones importadas`;
+    const dupText =
+      skippedDuplicates === 1
+        ? '1 duplicada omitida'
+        : `${skippedDuplicates} duplicadas omitidas`;
+    return `${addedText} · ${dupText}`;
+  }
+  if (imported.length === 1) {
+    return `Importada: ${imported[0].title}`;
+  }
+  return `${imported.length} canciones importadas`;
 }
 
 // ─── Decodificación ID3 ─────────────────────────────────────────────────────
@@ -309,8 +372,18 @@ function readAudioDuration(file: File): Promise<number> {
 
 // ─── API Pública de Importación ─────────────────────────────────────────────
 
-/** Extrae metadatos, guarda un archivo como TrackRecord en IndexedDB y devuelve su TrackSummary. */
-export async function importSingleAudioFile(file: File): Promise<TrackSummary> {
+async function processAudioFileWithDedup(
+  file: File,
+  existingHashes: Set<string>,
+  existingSignatures: Set<string>,
+): Promise<{ status: 'imported'; summary: TrackSummary } | { status: 'duplicate' }> {
+  const arrayBuffer = await file.arrayBuffer();
+  const contentHash = await computeContentHash(arrayBuffer, file);
+
+  if (existingHashes.has(contentHash)) {
+    return { status: 'duplicate' };
+  }
+
   let tags = await parseId3v2(file);
   if (!tags.title || !tags.artist || !tags.album) {
     const v1 = await parseId3v1(file);
@@ -322,62 +395,107 @@ export async function importSingleAudioFile(file: File): Promise<TrackSummary> {
     };
   }
 
+  const title = tags.title || titleFromFileName(file.name);
+  const artist = tags.artist || 'Artista desconocido';
+  const album = tags.album || 'Álbum desconocido';
+
+  const signature = buildTrackSignature(title, artist);
+  if (signature && existingSignatures.has(signature)) {
+    return { status: 'duplicate' };
+  }
+
   const duration = await readAudioDuration(file);
   const createdAt = Date.now();
   const id = generateId();
 
   // En iOS Safari PWA guardar un File directo en IndexedDB puede fallar;
   // materializar un Blob explícito antes de la transacción evita el error.
-  const audioBlob = new Blob([await file.arrayBuffer()], {
+  const audioBlob = new Blob([arrayBuffer], {
     type: file.type || 'audio/mpeg',
   });
 
   const record: TrackRecord = {
     id,
-    title: tags.title || titleFromFileName(file.name),
-    artist: tags.artist || 'Artista desconocido',
-    album: tags.album || 'Álbum desconocido',
+    title,
+    artist,
+    album,
     duration,
     coverBlob: tags.coverBlob,
+    contentHash,
     audioBlob,
     createdAt,
   };
 
   await addTrack(record);
 
-  // Devolver únicamente TrackSummary (sin Blobs) para el estado de React
+  existingHashes.add(contentHash);
+  if (signature) existingSignatures.add(signature);
+
   return {
-    id: record.id,
-    title: record.title,
-    artist: record.artist,
-    album: record.album,
-    duration: record.duration,
-    createdAt: record.createdAt,
+    status: 'imported',
+    summary: {
+      id: record.id,
+      title: record.title,
+      artist: record.artist,
+      album: record.album,
+      duration: record.duration,
+      contentHash: record.contentHash,
+      createdAt: record.createdAt,
+    },
   };
 }
 
+/** Extrae metadatos, guarda un archivo como TrackRecord en IndexedDB y devuelve su TrackSummary. */
+export async function importSingleAudioFile(file: File): Promise<TrackSummary | null> {
+  const res = await importAudioFiles([file]);
+  return res.imported[0] ?? null;
+}
+
 /**
- * Importa secuencialmente varios archivos de audio locales para evitar picos
- * de memoria RAM en iOS Safari y reporta progreso tras cada archivo.
+ * Importa secuencialmente varios archivos de audio locales omitiendo duplicados
+ * (por contentHash SHA-256 o firma title::artist) y evitando picos de RAM en iOS.
  */
 export async function importAudioFiles(
   files: FileList | File[],
   onProgress?: (progress: ImportProgress) => void,
-): Promise<TrackSummary[]> {
+): Promise<ImportBatchResult> {
   const list = Array.from(files);
   const imported: TrackSummary[] = [];
+  let skippedDuplicates = 0;
+
+  const existingHashes = new Set<string>();
+  const existingSignatures = new Set<string>();
+
+  try {
+    const existing = await getAllTrackSummaries();
+    for (const track of existing) {
+      if (track.contentHash) existingHashes.add(track.contentHash);
+      const sig = buildTrackSignature(track.title, track.artist);
+      if (sig) existingSignatures.add(sig);
+    }
+  } catch (err) {
+    console.error('[importer] Error leyendo pistas existentes:', err);
+  }
 
   for (let i = 0; i < list.length; i++) {
     const file = list[i];
     onProgress?.({ completed: i, total: list.length, currentFileName: file.name });
     try {
-      const summary = await importSingleAudioFile(file);
-      imported.push(summary);
+      const outcome = await processAudioFileWithDedup(
+        file,
+        existingHashes,
+        existingSignatures,
+      );
+      if (outcome.status === 'duplicate') {
+        skippedDuplicates++;
+      } else {
+        imported.push(outcome.summary);
+      }
     } catch (err) {
       console.error('[importer] Error importando archivo:', file.name, err);
     }
   }
 
   onProgress?.({ completed: list.length, total: list.length, currentFileName: '' });
-  return imported;
+  return { imported, skippedDuplicates };
 }

@@ -89,6 +89,7 @@ export async function getTrackMetadata(id: string): Promise<TrackMetadata | unde
     album: record.album,
     duration: record.duration,
     coverBlob: record.coverBlob,
+    contentHash: record.contentHash,
     createdAt: record.createdAt,
   };
 }
@@ -111,6 +112,7 @@ export async function getAllTrackSummaries(): Promise<TrackSummary[]> {
       artist: record.artist,
       album: record.album,
       duration: record.duration,
+      contentHash: record.contentHash,
       createdAt: record.createdAt,
     }))
     .reverse();
@@ -129,6 +131,7 @@ export async function getAllTrackMetadata(): Promise<TrackMetadata[]> {
       album: record.album,
       duration: record.duration,
       coverBlob: record.coverBlob,
+      contentHash: record.contentHash,
       createdAt: record.createdAt,
     }))
     .reverse(); // Más recientes primero
@@ -151,6 +154,7 @@ export async function getTrackMetadataBatch(ids: string[]): Promise<TrackMetadat
         album: record.album,
         duration: record.duration,
         coverBlob: record.coverBlob,
+        contentHash: record.contentHash,
         createdAt: record.createdAt,
       });
     }
@@ -177,6 +181,7 @@ export async function getTrackSummariesBatch(ids: string[]): Promise<TrackSummar
         artist: record.artist,
         album: record.album,
         duration: record.duration,
+        contentHash: record.contentHash,
         createdAt: record.createdAt,
       });
     }

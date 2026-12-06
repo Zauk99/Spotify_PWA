@@ -114,7 +114,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   }
 
   return (
-    <div className="scroll-area relative flex h-full flex-col pb-6">
+    <div className="scroll-area relative flex h-full flex-col pb-36">
       <PlaylistHeader
         playlist={playlist}
         trackCount={tracks.length}

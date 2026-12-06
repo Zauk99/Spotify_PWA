@@ -18,6 +18,8 @@ export interface TrackMetadata {
   duration: number;
   /** Carátula extraída del MP3 (puede faltar). */
   coverBlob?: Blob;
+  /** Hash SHA-256 (o firma tamaño::nombre de respaldo) para evitar duplicados. */
+  contentHash?: string;
   /** Timestamp de importación (Date.now()). */
   createdAt: number;
 }

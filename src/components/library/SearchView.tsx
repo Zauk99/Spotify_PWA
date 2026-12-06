@@ -118,7 +118,7 @@ export default function SearchView() {
         </div>
       </header>
 
-      <div className="scroll-area min-h-0 flex-1 pb-6">
+      <div className="scroll-area min-h-0 flex-1 pb-36">
         {loading ? (
           <p className="px-4 py-6 text-sm text-muted">Cargando biblioteca…</p>
         ) : tracks.length === 0 ? (

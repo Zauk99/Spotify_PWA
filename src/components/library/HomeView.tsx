@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Library, ListMusic } from 'lucide-react';
-import type { Playlist, TrackSummary } from '@/types/music';
+import type { Playlist } from '@/types/music';
 import { getAllPlaylists, getTrackCount } from '@/lib/db';
+import { formatImportResultToast, type ImportBatchResult } from '@/lib/importer';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import TrackCover from '@/components/player/TrackCover';
 import ImportButton from './ImportButton';
@@ -35,13 +36,11 @@ export default function HomeView() {
   }, []);
 
   const handleImported = useCallback(
-    (added: TrackSummary[]) => {
-      setTrackCount((prev) => prev + added.length);
-      showToast(
-        added.length === 1
-          ? `Importada: ${added[0].title}`
-          : `${added.length} canciones importadas`,
-      );
+    (result: ImportBatchResult) => {
+      if (result.imported.length > 0) {
+        setTrackCount((prev) => prev + result.imported.length);
+      }
+      showToast(formatImportResultToast(result));
     },
     [showToast],
   );
@@ -57,7 +56,7 @@ export default function HomeView() {
         />
       </header>
 
-      <div className="scroll-area min-h-0 flex-1 pb-6">
+      <div className="scroll-area min-h-0 flex-1 pb-36">
         {loading ? (
           <p className="px-4 py-4 text-sm text-muted">Cargando…</p>
         ) : playlists.length > 0 ? (

@@ -95,10 +95,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Bloquea rebotes nativos y recarga por gesto en iOS (mobile-60fps-motion) */
+/* Bloquea rebotes nativos y fija el viewport sin el bug de 100dvh en iOS standalone */
 html,
 body {
   height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   overscroll-behavior-y: none;
   background-color: var(--bg-base);
   color: var(--text-primary);

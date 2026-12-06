@@ -10,7 +10,7 @@ export default function StatusToast({ message }: StatusToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-24 z-30 flex justify-center transition-[opacity,transform] duration-200"
+      className="pointer-events-none fixed inset-x-4 bottom-36 z-[45] flex justify-center transition-[opacity,transform] duration-200"
       style={{
         opacity: message ? 1 : 0,
         transform: message ? 'translate3d(0, 0, 0)' : 'translate3d(0, 8px, 0)',

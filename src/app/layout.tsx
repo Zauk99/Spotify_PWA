@@ -57,25 +57,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="flex h-dvh flex-col overflow-hidden bg-base text-primary">
-        {/* 1. Contenido: cada vista gestiona su cabecera fija y su scroll-area */}
-        <main className="min-h-0 flex-1 overflow-hidden">
-          {children}
-        </main>
-        {/* 2. MiniPlayer flotante sobre la barra inferior */}
-        <MiniPlayer />
-        {/* 3. BottomNav fija */}
-        <Suspense
-          fallback={
-            <nav
-              aria-hidden="true"
-              className="h-[57px] shrink-0 bg-base pb-[env(safe-area-inset-bottom)]"
-            />
-          }
-        >
-          <BottomNav />
-        </Suspense>
-        {/* 4. Capas desplegables GPU (permanecen montadas) */}
+      <body className="bg-base text-primary">
+        {/* 1. Shell principal anclado a los 4 bordes reales (evita bug 100dvh en iOS PWA) */}
+        <div className="fixed inset-0 flex flex-col overflow-hidden bg-base text-primary">
+          <main className="min-h-0 flex-1 overflow-hidden">
+            {children}
+          </main>
+        </div>
+
+        {/* 2. Dock inferior fijo al borde físico inferior (MiniPlayer + BottomNav) */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col">
+          <div className="pointer-events-auto">
+            <MiniPlayer />
+          </div>
+          <div className="pointer-events-auto">
+            <Suspense
+              fallback={
+                <nav
+                  aria-hidden="true"
+                  className="h-auto border-t border-border-subtle bg-base pt-1.5 pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-12px))]"
+                >
+                  <div className="h-12" />
+                </nav>
+              }
+            >
+              <BottomNav />
+            </Suspense>
+          </div>
+        </div>
+
+        {/* 3. Capas desplegables GPU por encima del dock */}
         <FullScreenPlayer />
         <QueueSheet />
         <ServiceWorkerRegister />
