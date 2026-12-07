@@ -106,6 +106,7 @@ export default function LibraryView() {
         onOpenSettings={() => setSettingsOpen(true)}
         onImported={handleImported}
         onProgress={setProgress}
+        onNotify={showToast}
       />
 
       <div className="scroll-area min-h-0 flex-1 pb-36 pt-1">
@@ -167,7 +168,7 @@ export default function LibraryView() {
             <p className="mt-1 mb-6 max-w-xs text-sm text-muted">
               Importa tus archivos MP3 locales para escucharlos sin conexión y sin anuncios.
             </p>
-            <ImportButton variant="primary" label="Importar archivos MP3" onImported={handleImported} onProgress={setProgress} />
+            <ImportButton variant="primary" label="Importar archivos MP3" onImported={handleImported} onProgress={setProgress} onNotify={showToast} />
           </div>
         )}
 

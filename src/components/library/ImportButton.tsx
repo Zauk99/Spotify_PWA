@@ -3,6 +3,7 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { Loader2, Plus, Upload } from 'lucide-react';
 import {
+  IMPORT_IN_PROGRESS_MESSAGE,
   importAudioFiles,
   type ImportBatchResult,
   type ImportProgress,
@@ -13,6 +14,7 @@ interface ImportButtonProps {
   label?: string;
   onImported: (result: ImportBatchResult) => void;
   onProgress?: (progress: ImportProgress | null) => void;
+  onNotify?: (message: string) => void;
 }
 
 const ACCEPTED_AUDIO =
@@ -23,6 +25,7 @@ export default function ImportButton({
   label = 'Importar MP3',
   onImported,
   onProgress,
+  onNotify,
 }: ImportButtonProps) {
   const inputId = useId();
   const [importing, setImporting] = useState(false);
@@ -31,17 +34,33 @@ export default function ImportButton({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    let rejectedAsConcurrent = false;
     setImporting(true);
     try {
-      const result = await importAudioFiles(files, (progress) => {
-        onProgress?.(progress);
-      });
-      if (result.imported.length > 0 || result.skippedDuplicates > 0) {
+      const result = await importAudioFiles(
+        files,
+        (progress) => onProgress?.(progress),
+        (warning) => onNotify?.(warning),
+      );
+      if (
+        result.imported.length > 0 ||
+        result.skippedDuplicates > 0 ||
+        result.failed.length > 0
+      ) {
         onImported(result);
       }
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Error inesperado al importar';
+      rejectedAsConcurrent = message === IMPORT_IN_PROGRESS_MESSAGE;
+      onNotify?.(message);
     } finally {
       setImporting(false);
-      onProgress?.(null);
+      if (!rejectedAsConcurrent) {
+        onProgress?.(null);
+      }
       e.target.value = '';
     }
   };

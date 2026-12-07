@@ -63,6 +63,7 @@ export default function HomeView() {
           variant="icon"
           label="Importar canciones MP3"
           onImported={handleImported}
+          onNotify={showToast}
         />
       </header>
 

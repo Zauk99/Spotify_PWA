@@ -21,6 +21,7 @@ interface LibraryHeaderProps {
   onOpenSettings: () => void;
   onImported: (result: ImportBatchResult) => void;
   onProgress: (progress: ImportProgress | null) => void;
+  onNotify?: (message: string) => void;
 }
 
 const FILTERS: ReadonlyArray<[LibraryFilter, string]> = [
@@ -41,6 +42,7 @@ export default function LibraryHeader({
   onOpenSettings,
   onImported,
   onProgress,
+  onNotify,
 }: LibraryHeaderProps) {
   return (
     <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
@@ -67,6 +69,7 @@ export default function LibraryHeader({
             label="Importar canciones MP3"
             onImported={onImported}
             onProgress={onProgress}
+            onNotify={onNotify}
           />
           <button
             type="button"

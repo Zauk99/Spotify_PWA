@@ -21,9 +21,26 @@ export interface ImportProgress {
   currentFileName: string;
 }
 
+export type ImportFailureReason = 'quota' | 'decode' | 'other';
+
+export interface ImportFailure {
+  name: string;
+  reason: ImportFailureReason;
+}
+
 export interface ImportBatchResult {
   imported: TrackSummary[];
   skippedDuplicates: number;
+  failed: ImportFailure[];
+}
+
+export const IMPORT_IN_PROGRESS_MESSAGE = 'Ya hay una importación en curso';
+
+// Candado a nivel de módulo para impedir importaciones simultáneas
+let isImporting = false;
+
+export function isImportInProgress(): boolean {
+  return isImporting;
 }
 
 // ─── Helpers de generación de ID y fallback ─────────────────────────────────
@@ -78,31 +95,89 @@ async function computeContentHash(buffer: ArrayBuffer, file: File): Promise<stri
   return `${file.size}::${file.name.trim().toLowerCase()}`;
 }
 
+function classifyImportError(err: unknown): ImportFailureReason {
+  if (typeof DOMException !== 'undefined' && err instanceof DOMException) {
+    if (
+      err.name === 'QuotaExceededError' ||
+      err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22
+    ) {
+      return 'quota';
+    }
+    if (err.name === 'EncodingError' || err.name === 'NotSupportedError') {
+      return 'decode';
+    }
+  }
+  if (err instanceof Error) {
+    if (err.name === 'QuotaExceededError' || /quota/i.test(err.name)) {
+      return 'quota';
+    }
+    if (
+      err.name === 'EncodingError' ||
+      err.name === 'NotSupportedError' ||
+      /decode/i.test(err.name)
+    ) {
+      return 'decode';
+    }
+  }
+  return 'other';
+}
+
 /** Formatea el mensaje resumen tras finalizar la importación de un lote. */
 export function formatImportResultToast({
   imported,
   skippedDuplicates,
+  failed,
 }: ImportBatchResult): string {
-  if (imported.length === 0 && skippedDuplicates > 0) {
+  const hasQuotaError = failed.some((f) => f.reason === 'quota');
+
+  if (imported.length === 0 && skippedDuplicates === 0 && failed.length > 0) {
+    if (hasQuotaError) {
+      return failed.length === 1
+        ? `No se pudo importar "${failed[0].name}": almacenamiento lleno`
+        : `${failed.length} fallaron: almacenamiento lleno`;
+    }
+    return failed.length === 1
+      ? `Error al importar "${failed[0].name}"`
+      : `${failed.length} archivos fallaron al importar`;
+  }
+
+  if (imported.length === 0 && skippedDuplicates > 0 && failed.length === 0) {
     return skippedDuplicates === 1
       ? 'Esta canción ya estaba en tu biblioteca'
       : 'Todas las canciones ya estaban en tu biblioteca';
   }
-  if (imported.length > 0 && skippedDuplicates > 0) {
-    const addedText =
-      imported.length === 1
-        ? '1 canción importada'
-        : `${imported.length} canciones importadas`;
-    const dupText =
+
+  if (skippedDuplicates === 0 && failed.length === 0) {
+    if (imported.length === 1) {
+      return `Importada: ${imported[0].title}`;
+    }
+    if (imported.length > 1) {
+      return `${imported.length} canciones importadas`;
+    }
+    return 'No se seleccionaron archivos';
+  }
+
+  const parts: string[] = [];
+  if (imported.length > 0) {
+    parts.push(
+      imported.length === 1 ? '1 importada' : `${imported.length} importadas`,
+    );
+  }
+  if (skippedDuplicates > 0) {
+    parts.push(
       skippedDuplicates === 1
         ? '1 duplicada omitida'
-        : `${skippedDuplicates} duplicadas omitidas`;
-    return `${addedText} · ${dupText}`;
+        : `${skippedDuplicates} duplicadas omitidas`,
+    );
   }
-  if (imported.length === 1) {
-    return `Importada: ${imported[0].title}`;
+  if (failed.length > 0) {
+    const failCount =
+      failed.length === 1 ? '1 falló' : `${failed.length} fallaron`;
+    parts.push(hasQuotaError ? `${failCount}: almacenamiento lleno` : failCount);
   }
-  return `${imported.length} canciones importadas`;
+
+  return parts.join(' · ');
 }
 
 // ─── Decodificación ID3 ─────────────────────────────────────────────────────
@@ -127,11 +202,15 @@ function removeUnsync(bytes: Uint8Array): Uint8Array {
   return new Uint8Array(out);
 }
 
-function decodeText(bytes: Uint8Array, encoding: number): string {
-  if (bytes.length === 0) return '';
+/**
+ * Decodifica un frame de texto ID3 preservando múltiples valores separados por `\0`
+ * (ID3v2.4), limpiando U+FEFF residuales de BOM UTF-16 y descartando vacíos.
+ */
+function decodeTextValues(bytes: Uint8Array, encoding: number): string[] {
+  if (bytes.length === 0) return [];
 
+  let raw = '';
   try {
-    let raw = '';
     if (encoding === 0) {
       raw = new TextDecoder('iso-8859-1').decode(bytes);
     } else if (encoding === 1) {
@@ -148,10 +227,14 @@ function decodeText(bytes: Uint8Array, encoding: number): string {
     } else {
       raw = new TextDecoder('utf-8').decode(bytes);
     }
-    return raw.replace(/\0/g, '').trim();
   } catch {
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes).replace(/\0/g, '').trim();
+    raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   }
+
+  return raw
+    .split('\0')
+    .map((part) => part.replace(/\uFEFF/g, '').trim())
+    .filter((part) => part.length > 0);
 }
 
 function findNullTerminator(bytes: Uint8Array, start: number, doubleByte: boolean): number {
@@ -301,14 +384,14 @@ async function parseId3v2(file: File): Promise<ParsedTags> {
     }
 
     if (frameId === 'TIT2' || frameId === 'TT2') {
-      const text = decodeText(payload.subarray(1), payload[0]);
-      if (text) result.title = text;
+      const values = decodeTextValues(payload.subarray(1), payload[0]);
+      if (values[0]) result.title = values[0];
     } else if (frameId === 'TPE1' || frameId === 'TP1') {
-      const text = decodeText(payload.subarray(1), payload[0]);
-      if (text) result.artist = text;
+      const values = decodeTextValues(payload.subarray(1), payload[0]);
+      if (values.length > 0) result.artist = values.join(', ');
     } else if (frameId === 'TALB' || frameId === 'TAL') {
-      const text = decodeText(payload.subarray(1), payload[0]);
-      if (text) result.album = text;
+      const values = decodeTextValues(payload.subarray(1), payload[0]);
+      if (values[0]) result.album = values[0];
     } else if ((frameId === 'APIC' || frameId === 'PIC') && !hasFrontCover) {
       const parsed = parseApicFrame(payload, isV22);
       if (parsed) {
@@ -451,51 +534,96 @@ export async function importSingleAudioFile(file: File): Promise<TrackSummary | 
   return res.imported[0] ?? null;
 }
 
+async function checkLowStorageEstimate(
+  files: File[],
+  onWarning?: (message: string) => void,
+): Promise<void> {
+  if (!onWarning || files.length === 0) return;
+  if (typeof navigator === 'undefined' || typeof navigator.storage?.estimate !== 'function') {
+    return;
+  }
+
+  const totalBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
+  if (totalBytes <= 0) return;
+
+  try {
+    const { quota, usage } = await navigator.storage.estimate();
+    if (typeof quota === 'number' && typeof usage === 'number' && quota > 0) {
+      const freeBytes = Math.max(0, quota - usage);
+      // Aviso no bloqueante cuando el espacio libre estimado es claramente menor (< 90% del lote)
+      if (freeBytes < totalBytes * 0.9) {
+        onWarning('Espacio libre estimado bajo; intentando importar igualmente…');
+      }
+    }
+  } catch {
+    /* ignorar si el navegador falla al estimar almacenamiento */
+  }
+}
+
 /**
  * Importa secuencialmente varios archivos de audio locales omitiendo duplicados
- * (por contentHash SHA-256 o firma title::artist) y evitando picos de RAM en iOS.
+ * (por contentHash SHA-256 o firma title::artist), controlando errores de cuota
+ * y evitando importaciones simultáneas mediante candado de módulo.
  */
 export async function importAudioFiles(
   files: FileList | File[],
   onProgress?: (progress: ImportProgress) => void,
+  onWarning?: (message: string) => void,
 ): Promise<ImportBatchResult> {
-  const list = Array.from(files);
-  const imported: TrackSummary[] = [];
-  let skippedDuplicates = 0;
-
-  const existingHashes = new Set<string>();
-  const existingSignatures = new Set<string>();
-
-  try {
-    const existing = await getAllTrackSummaries();
-    for (const track of existing) {
-      if (track.contentHash) existingHashes.add(track.contentHash);
-      const sig = buildTrackSignature(track.title, track.artist);
-      if (sig) existingSignatures.add(sig);
-    }
-  } catch (err) {
-    console.error('[importer] Error leyendo pistas existentes:', err);
+  if (isImporting) {
+    throw new Error(IMPORT_IN_PROGRESS_MESSAGE);
   }
 
-  for (let i = 0; i < list.length; i++) {
-    const file = list[i];
-    onProgress?.({ completed: i, total: list.length, currentFileName: file.name });
+  isImporting = true;
+  try {
+    const list = Array.from(files);
+    const imported: TrackSummary[] = [];
+    const failed: ImportFailure[] = [];
+    let skippedDuplicates = 0;
+
+    await checkLowStorageEstimate(list, onWarning);
+
+    const existingHashes = new Set<string>();
+    const existingSignatures = new Set<string>();
+
     try {
-      const outcome = await processAudioFileWithDedup(
-        file,
-        existingHashes,
-        existingSignatures,
-      );
-      if (outcome.status === 'duplicate') {
-        skippedDuplicates++;
-      } else {
-        imported.push(outcome.summary);
+      const existing = await getAllTrackSummaries();
+      for (const track of existing) {
+        if (track.contentHash) existingHashes.add(track.contentHash);
+        const sig = buildTrackSignature(track.title, track.artist);
+        if (sig) existingSignatures.add(sig);
       }
     } catch (err) {
-      console.error('[importer] Error importando archivo:', file.name, err);
+      console.error('[importer] Error leyendo pistas existentes:', err);
     }
-  }
 
-  onProgress?.({ completed: list.length, total: list.length, currentFileName: '' });
-  return { imported, skippedDuplicates };
+    for (let i = 0; i < list.length; i++) {
+      const file = list[i];
+      onProgress?.({ completed: i, total: list.length, currentFileName: file.name });
+      try {
+        const outcome = await processAudioFileWithDedup(
+          file,
+          existingHashes,
+          existingSignatures,
+        );
+        if (outcome.status === 'duplicate') {
+          skippedDuplicates++;
+        } else {
+          imported.push(outcome.summary);
+        }
+      } catch (err) {
+        const reason = classifyImportError(err);
+        console.error('[importer] Error importando archivo:', file.name, err);
+        failed.push({ name: file.name, reason });
+        if (reason === 'quota') {
+          break;
+        }
+      }
+    }
+
+    onProgress?.({ completed: list.length, total: list.length, currentFileName: '' });
+    return { imported, skippedDuplicates, failed };
+  } finally {
+    isImporting = false;
+  }
 }

@@ -1,6 +1,6 @@
 # Spotify Local PWA
 
-Reproductor de música local **offline-first** sin conexión ni anuncios, con estética oscura OLED e interacción mobile-first inspirada en Spotify, diseñado y optimizado como **PWA instalable para iOS Safari**.
+Reproductor de música local **offline-first** sin conexión ni anuncios, con estética e interacción mobile-first inspirada en Spotify, temas personalizables y optimización específica como **PWA instalable para iOS Safari**.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=next.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -12,31 +12,31 @@ Reproductor de música local **offline-first** sin conexión ni anuncios, con es
 
 ## Funcionalidades principales
 
-- **Importación local de MP3 sin dependencias externas:** lectura de etiquetas **ID3v2** (`v2.2` / `v2.3` / `v2.4`) e **ID3v1** directamente en cliente (`src/lib/importer.ts`), extracción de carátulas y duración, con fallback limpio al nombre del archivo.
-- **Motor de doble cola real (estilo Spotify):** separación entre `userQueue` (cola prioritaria FIFO para canciones añadidas manualmente) y `contextQueue` (cola de la playlist o vista activa), con soporte de `shuffle` (Fisher-Yates solo sobre `contextQueue`), `repeatMode` (`off` / `context` / `track`), reordenación y eliminación individual.
-- **Playlists relacionales:** creación, edición, reproducción y eliminación de playlists almacenando únicamente referencias por `id` (`trackIds: string[]`), sin duplicar archivos binarios.
-- **Buscador instantáneo en cliente (`/search`):** filtrado multitérmino en tiempo real por título, artista y álbum normalizado sin tildes sobre resúmenes ligeros.
-- **Gestos táctiles a 60 FPS:** *Swipe to Queue* hacia la derecha en filas de canciones, apertura/cierre de *Bottom Sheets* (`FullScreenPlayer` y `QueueSheet`) y barra de progreso interactiva animados por GPU (`translate3d`, `scale`, `opacity`).
-- **Modo offline instalable (PWA):** manifiesto standalone, iconos adaptados (incluyendo `apple-touch-icon.png` opaco para iOS) y Service Worker (`public/sw.js`) con precaché del App Shell y estáticos.
+- **Importación local de audio blindada para iOS (sin dependencias externas):** parser nativo **ID3v2** (`v2.2` / `v2.3` / `v2.4`, incluyendo múltiples artistas separados por `\0` y limpieza de BOM UTF-16) e **ID3v1** (`src/lib/importer.ts`), extracción de carátula y duración, detección de duplicados por **SHA-256** (`contentHash`) y firma `título::artista`, aviso preventivo de almacenamiento, corte automático ante `QuotaExceededError` y candado contra importaciones simultáneas.
+- **Motor de doble cola e historial real (estilo Spotify):** separación entre `userQueue` (cola prioritaria FIFO reordenable) y `contextQueue` (contexto activo), historial real de reproducción (`history`) para retroceder con precisión incluso en modo aleatorio (`shuffle` Fisher-Yates exclusivo sobre `contextQueue`) y `repeatMode` (`off` / `context` / `track`).
+- **Playlists Manuales e Inteligentes + Vistas de Artistas y Álbumes:**
+  - Playlists manuales relacionales (`trackIds: string[]`, sin duplicar Blobs) y **Playlists Inteligentes por artista** (`smartRule`) que incorporan automáticamente futuros MP3 importados.
+  - Agrupación automática por **Artistas** (detectando colaboraciones `ft.` / `feat.` en artista y título sin partir dúos con `&`) y **Álbumes** (`/library/artist/[artistKey]` y `/library/album/[albumKey]`).
+- **Buscador instantáneo en cliente (`/search`):** filtrado multitérmino en tiempo real por título, artista y álbum normalizado sin diacríticos sobre `TrackSummary`.
+- **6 temas personalizables sin parpadeo:** paletas completas oscuras, tintadas y claras (*Spotify Clásico*, *Azul Medianoche*, *Verde Bosque*, *Burdeos*, *Claro Minimal* y *Papel Cálido*) con sincronización en tiempo real de `<meta name="theme-color">` y `color-scheme`.
+- **Gestos táctiles a 60 FPS y modo offline PWA:** *Swipe to Queue*, *Bottom Sheets* por GPU (`translate3d`, `scale`, `opacity`), manifiesto standalone, `apple-touch-icon.png` opaco y Service Worker (`public/sw.js`) con precaché del App Shell y bundles estáticos.
 
 ---
 
 ## Arquitectura y decisiones técnicas
 
-### 1. Separación estricta de datos (`TrackRecord` vs. `TrackSummary`)
-Para evitar saturar la memoria RAM en dispositivos móviles (especialmente bajo los límites de WebKit en iOS):
-- **IndexedDB (`src/lib/db.ts`):** almacena en el store `tracks` el objeto completo `TrackRecord` (metadatos + `audioBlob` + `coverBlob`), y en `playlists` únicamente `trackIds: string[]`.
-- **Zustand (`src/store/usePlayerStore.ts`):** solo maneja IDs (`string`) y resúmenes ligeros `TrackSummary` (`Omit<TrackMetadata, 'coverBlob'>`). Ningún `Blob` ni `ObjectURL` entra en el estado global.
+### 1. Separación estricta de datos e integridad transaccional en IndexedDB
+- **IndexedDB (`src/lib/db.ts`):** almacena `TrackRecord` (metadatos + `audioBlob` + `coverBlob`) en `tracks` y referencias ligeras en `playlists`. Las operaciones de borrado y edición de listas usan transacciones `readwrite` atómicas y reconexión automática ante `blocking()` / `terminated()` cuando iOS suspende la PWA en segundo plano.
+- **Zustand (`src/store/usePlayerStore.ts`):** almacena exclusivamente IDs (`string`) y `TrackSummary` (`Omit<TrackMetadata, 'coverBlob'>`), con limpieza integral (`removeTrackEverywhere`) y salto automático acotado ante registros faltantes. Ningún `Blob` ni `ObjectURL` entra jamás al estado global.
 
 ### 2. Controlador de audio Singleton (`src/lib/audioController.ts`)
-- Mantiene una única instancia de `HTMLAudioElement` fuera del árbol de React (sin etiquetas `<audio>` en JSX ni `useEffect` para controlar reproducción), evitando cortes al cambiar entre `MiniPlayer` y `FullScreenPlayer`.
-- **Cero memory leaks:** revoca obligatoriamente la `ObjectURL` anterior (`URL.revokeObjectURL()`) antes de crear la siguiente en cada cambio de pista o al detener la reproducción.
-- **Sin `AudioContext`:** reproduce directamente sobre `HTMLAudioElement` nativo para evitar que iOS silencie el canal al bloquear la pantalla.
+- Única instancia de `HTMLAudioElement` fuera del árbol de React (sin etiquetas `<audio>` en JSX ni `useEffect` reactivos), sincronizando `isPlaying` desde los eventos nativos `play` / `pause` y verificando fuente activa mediante `hasSource()`.
+- **Cero memory leaks y sin `AudioContext`:** revocación sistemática con `URL.revokeObjectURL()` en cada transición y reproducción nativa directa para evitar que WebKit silencie el audio al bloquear el iPhone.
 
-### 3. Parche de pantalla de bloqueo y Dynamic Island en iOS Safari
-- **Carátulas en Base64 (`512×512`):** iOS suele rechazar URLs `blob:` en `navigator.mediaSession.metadata.artwork`. El controlador convierte `coverBlob` a Data URL JPEG (`image/jpeg`) en un `<canvas>` offscreen, revoca la URL temporal y libera el buffer del canvas inmediatamente.
-- **Botones de pista reales:** registra únicamente `play`, `pause`, `previoustrack`, `nexttrack` y `seekto` (desactivando explícitamente `seekbackward` y `seekforward` para que iOS no sustituya el cambio de pista por saltos de ±10 s).
-- **Barra de progreso sincronizada:** actualiza `navigator.mediaSession.setPositionState()` de forma segura al cargar metadatos, reanudar, pausar o hacer *seek*.
+### 3. Parche de pantalla de bloqueo, Dynamic Island y layout standalone en iOS
+- **Carátulas en Base64 (`512×512`):** conversión de `coverBlob` a Data URL JPEG en un `<canvas>` offscreen con liberación inmediata del buffer gráfico.
+- **Controles de pista persistentes:** re-aplicación de `MediaSession` desactivando explícitamente `seekbackward` y `seekforward` antes de registrar `play`, `pause`, `previoustrack`, `nexttrack` y `seekto`, junto con `setPositionState()`.
+- **Shell fijo anti-bug `100dvh`:** contenedor `fixed inset-0` y dock inferior anclado al borde físico respetando `env(safe-area-inset-top)` y `env(safe-area-inset-bottom)`.
 
 ---
 
@@ -45,24 +45,27 @@ Para evitar saturar la memoria RAM en dispositivos móviles (especialmente bajo 
 ```text
 ├── public/
 │   ├── icons/                  # apple-touch-icon.png, icon-192.png, icon-512.png, icon.svg
-│   ├── manifest.json           # Manifiesto PWA standalone (#121212)
+│   ├── manifest.json           # Manifiesto PWA standalone
 │   └── sw.js                   # Service Worker offline (App Shell + Cache-First estáticos)
 └── src/
     ├── app/
-    │   ├── layout.tsx          # Layout 100dvh, safe-area-inset, BottomNav, MiniPlayer y sheets
-    │   ├── page.tsx            # Inicio (acceso rápido y añadidas recientemente)
+    │   ├── layout.tsx          # Shell fijo, script anti-flash de tema, dock inferior y sheets
+    │   ├── page.tsx            # Inicio (cuadrícula de playlists o acceso a biblioteca)
     │   ├── library/
-    │   │   ├── page.tsx        # Biblioteca completa y listado de playlists
-    │   │   └── [id]/page.tsx   # Detalle de playlist (CRUD y reproducción)
+    │   │   ├── page.tsx                    # Biblioteca (Todo, Playlists, Artistas, Álbumes, Canciones)
+    │   │   ├── [id]/page.tsx               # Detalle de playlist manual o inteligente
+    │   │   ├── artist/[artistKey]/page.tsx # Detalle de artista
+    │   │   └── album/[albumKey]/page.tsx   # Detalle de álbum
     │   └── search/page.tsx     # Buscador instantáneo local
     ├── components/
-    │   ├── library/            # TrackRow, ImportButton, PlaylistList, PlaylistModal, AddTracksSheet, SearchView...
+    │   ├── library/            # TrackRow, ImportButton, PlaylistList, ArtistList, AlbumList, SearchView...
     │   ├── navigation/         # BottomNav (áreas táctiles >= 44x44px)
     │   ├── player/             # MiniPlayer, FullScreenPlayer, QueueSheet, SeekBar, TrackCover...
-    │   └── pwa/                # ServiceWorkerRegister
+    │   ├── pwa/                # ServiceWorkerRegister
+    │   └── settings/           # SettingsSheet (selector de 6 temas con vista previa)
     ├── hooks/                  # useTrackArtwork, useSheetDrag, useStatusToast
-    ├── lib/                    # db.ts, audioController.ts, importer.ts
-    ├── store/                  # usePlayerStore.ts (doble cola, shuffle, repeat)
+    ├── lib/                    # db.ts, audioController.ts, importer.ts, metadataParser.ts, theme.ts
+    ├── store/                  # usePlayerStore.ts (doble cola, historial, shuffle, repeat)
     └── types/                  # music.ts (contratos TypeScript estrictos)
 ```
 
