@@ -20,6 +20,20 @@ function fisherYatesShuffle<T>(array: T[]): T[] {
   return shuffled;
 }
 
+const MAX_HISTORY = 50;
+
+function appendHistory(
+  history: string[],
+  previousId: string | null,
+  nextId: string,
+): string[] {
+  if (!previousId || previousId === nextId) return history;
+  const updated = [...history, previousId];
+  return updated.length > MAX_HISTORY
+    ? updated.slice(updated.length - MAX_HISTORY)
+    : updated;
+}
+
 // ─── Estado inicial ─────────────────────────────────────────────────────────
 const initialState: PlayerState = {
   currentTrackId: null,
@@ -30,6 +44,7 @@ const initialState: PlayerState = {
   userQueue: [],
   contextQueue: [],
   originalContextQueue: [],
+  history: [],
   contextName: null,
   shuffle: false,
   repeatMode: 'off',
@@ -88,6 +103,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   // ═══════════════════════════════════════════════════════════════════════════
 
   async playTrack(trackId: string) {
+    const { currentTrackId, history } = get();
+    if (currentTrackId && currentTrackId !== trackId) {
+      set({ history: appendHistory(history, currentTrackId, trackId) });
+    }
     await loadAndPlayTrack(trackId, set);
   },
 
@@ -105,12 +124,15 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   async playNext() {
-    const { userQueue, contextQueue, repeatMode, currentTrackId } = get();
+    const { userQueue, contextQueue, repeatMode, currentTrackId, history } = get();
 
     // 1. Cola prioritaria: userQueue
     if (userQueue.length > 0) {
       const [nextId, ...restUserQueue] = userQueue;
-      set({ userQueue: restUserQueue });
+      set({
+        userQueue: restUserQueue,
+        history: appendHistory(history, currentTrackId, nextId),
+      });
       await loadAndPlayTrack(nextId, set);
       return;
     }
@@ -118,7 +140,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     // 2. Cola de contexto: contextQueue
     if (contextQueue.length > 0) {
       const [nextId, ...restContextQueue] = contextQueue;
-      set({ contextQueue: restContextQueue });
+      set({
+        contextQueue: restContextQueue,
+        history: appendHistory(history, currentTrackId, nextId),
+      });
       await loadAndPlayTrack(nextId, set);
       return;
     }
@@ -139,7 +164,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
 
       if (restored.length > 0) {
         const [nextId, ...rest] = restored;
-        set({ contextQueue: rest });
+        set({
+          contextQueue: rest,
+          history: appendHistory(history, currentTrackId, nextId),
+        });
         await loadAndPlayTrack(nextId, set);
         return;
       }
@@ -153,7 +181,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   async playPrevious() {
-    const { currentTime, currentTrackId, originalContextQueue } = get();
+    const { currentTime, currentTrackId, history, contextQueue } = get();
 
     // Si han pasado más de 3 segundos, reiniciar la pista actual
     if (currentTime > 3 && currentTrackId) {
@@ -163,17 +191,23 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
       return;
     }
 
-    // Si no, buscar la pista anterior en originalContextQueue
-    if (currentTrackId && originalContextQueue.length > 0) {
-      const currentIndex = originalContextQueue.indexOf(currentTrackId);
-      if (currentIndex > 0) {
-        const prevId = originalContextQueue[currentIndex - 1];
-        await loadAndPlayTrack(prevId, set);
-        return;
-      }
+    // Si <= 3 s y hay historial real, recuperar última pista independientemente de shuffle
+    if (history.length > 0) {
+      const prevId = history[history.length - 1];
+      const nextHistory = history.slice(0, -1);
+      const nextContextQueue = currentTrackId
+        ? [currentTrackId, ...contextQueue]
+        : contextQueue;
+
+      set({
+        history: nextHistory,
+        contextQueue: nextContextQueue,
+      });
+      await loadAndPlayTrack(prevId, set);
+      return;
     }
 
-    // No hay pista anterior — reiniciar la actual
+    // Sin historial previo — reiniciar la pista actual
     if (currentTrackId) {
       const { seekTo } = await import('@/lib/audioController');
       seekTo(0);
@@ -216,23 +250,29 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   async playFromQueue(source: 'user' | 'context', index: number) {
-    const { userQueue, contextQueue } = get();
+    const { userQueue, contextQueue, currentTrackId, history } = get();
     if (source === 'user') {
       const target = userQueue[index];
       if (!target) return;
-      set({ userQueue: userQueue.slice(index + 1) });
+      set({
+        userQueue: userQueue.slice(index + 1),
+        history: appendHistory(history, currentTrackId, target),
+      });
       await loadAndPlayTrack(target, set);
       return;
     }
 
     const target = contextQueue[index];
     if (!target) return;
-    set({ contextQueue: contextQueue.slice(index + 1) });
+    set({
+      contextQueue: contextQueue.slice(index + 1),
+      history: appendHistory(history, currentTrackId, target),
+    });
     await loadAndPlayTrack(target, set);
   },
 
   async setContextQueue(trackIds: string[], startIndex = 0, contextName = 'Tu biblioteca') {
-    const { shuffle } = get();
+    const { shuffle, currentTrackId, history } = get();
 
     // Guardar el orden original siempre
     const original = [...trackIds];
@@ -249,6 +289,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
       contextQueue: context,
       contextName,
       userQueue: [], // Limpiar userQueue al cambiar de contexto (comportamiento Spotify)
+      ...(trackToPlay ? { history: appendHistory(history, currentTrackId, trackToPlay) } : {}),
     });
 
     if (trackToPlay) {

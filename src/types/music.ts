@@ -72,6 +72,8 @@ export interface PlayerState {
   contextQueue: string[];
   /** Respaldo del orden original para restaurar al desactivar shuffle. */
   originalContextQueue: string[];
+  /** Historial real de pistas reproducidas (máx. últimas 50). */
+  history: string[];
   /** Nombre legible del contexto activo (ej. "Tu biblioteca" o nombre de playlist). */
   contextName: string | null;
 
