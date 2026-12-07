@@ -62,23 +62,110 @@ const initialState: PlayerState = {
 // Token incremental: descarta cargas obsoletas si el usuario cambia de pista rápido.
 let loadToken = 0;
 
+function stopAndClearCurrentTrack(
+  set: (partial: Partial<PlayerState>) => void,
+): void {
+  loadToken++;
+  set({
+    currentTrackId: null,
+    currentTrackMeta: null,
+    isPlaying: false,
+    currentTime: 0,
+    duration: 0,
+    isFullScreenOpen: false,
+    isQueueOpen: false,
+  });
+  void import('@/lib/audioController').then(({ stopPlayback }) => {
+    stopPlayback();
+  });
+}
+
+async function skipMissingTrack(
+  missingId: string,
+  remainingSkips: number,
+  set: (partial: Partial<PlayerState>) => void,
+  get: () => PlayerState & PlayerActions,
+): Promise<void> {
+  const state = get();
+  const nextUser = state.userQueue.filter((id) => id !== missingId);
+  const nextContext = state.contextQueue.filter((id) => id !== missingId);
+  const nextOriginal = state.originalContextQueue.filter((id) => id !== missingId);
+  const nextHistory = state.history.filter((id) => id !== missingId);
+
+  set({
+    userQueue: nextUser,
+    contextQueue: nextContext,
+    originalContextQueue: nextOriginal,
+    history: nextHistory,
+  });
+
+  if (remainingSkips <= 0) {
+    stopAndClearCurrentTrack(set);
+    return;
+  }
+
+  if (nextUser.length > 0) {
+    const [nextId, ...restUser] = nextUser;
+    set({ userQueue: restUser });
+    await loadAndPlayTrack(nextId, set, get, remainingSkips - 1);
+    return;
+  }
+
+  if (nextContext.length > 0) {
+    const [nextId, ...restContext] = nextContext;
+    set({ contextQueue: restContext });
+    await loadAndPlayTrack(nextId, set, get, remainingSkips - 1);
+    return;
+  }
+
+  if (state.repeatMode === 'context' && nextOriginal.length > 0) {
+    const restored = state.shuffle
+      ? fisherYatesShuffle(nextOriginal)
+      : [...nextOriginal];
+    const [nextId, ...rest] = restored;
+    set({ contextQueue: rest });
+    await loadAndPlayTrack(nextId, set, get, remainingSkips - 1);
+    return;
+  }
+
+  stopAndClearCurrentTrack(set);
+}
+
 async function loadAndPlayTrack(
   trackId: string,
   set: (partial: Partial<PlayerState>) => void,
+  get: () => PlayerState & PlayerActions,
+  remainingSkips?: number,
 ): Promise<void> {
   const token = ++loadToken;
+  const { userQueue, contextQueue, originalContextQueue, repeatMode } = get();
+  const skipBudget =
+    remainingSkips ??
+    userQueue.length +
+      contextQueue.length +
+      (repeatMode === 'context' ? originalContextQueue.length : 0);
 
   // El ID se fija de forma síncrona (la UI responde al instante)
   set({ currentTrackId: trackId, currentTime: 0, isPlaying: true });
 
+  let record;
   try {
-    const record = await getTrackRecord(trackId);
-    if (token !== loadToken) return;
-    if (!record) {
-      set({ isPlaying: false });
-      return;
+    record = await getTrackRecord(trackId);
+  } catch (err) {
+    console.error('[usePlayerStore] Error leyendo pista en IndexedDB:', trackId, err);
+    if (token === loadToken) {
+      await skipMissingTrack(trackId, skipBudget, set, get);
     }
+    return;
+  }
 
+  if (token !== loadToken) return;
+  if (!record) {
+    await skipMissingTrack(trackId, skipBudget, set, get);
+    return;
+  }
+
+  try {
     // Los Blobs quedan en variables locales; a Zustand solo llega el resumen.
     const { audioBlob, coverBlob, ...summary } = record;
     const summaryForStore: TrackSummary = summary;
@@ -107,7 +194,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     if (currentTrackId && currentTrackId !== trackId) {
       set({ history: appendHistory(history, currentTrackId, trackId) });
     }
-    await loadAndPlayTrack(trackId, set);
+    await loadAndPlayTrack(trackId, set, get);
   },
 
   togglePlayPause() {
@@ -117,7 +204,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     // Sin actualización optimista: el estado isPlaying lo emiten los eventos 'play'/'pause'.
     void import('@/lib/audioController').then(({ hasSource, togglePlayback }) => {
       if (!hasSource()) {
-        void loadAndPlayTrack(currentTrackId, set);
+        void loadAndPlayTrack(currentTrackId, set, get);
         return;
       }
       togglePlayback();
@@ -134,7 +221,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
         userQueue: restUserQueue,
         history: appendHistory(history, currentTrackId, nextId),
       });
-      await loadAndPlayTrack(nextId, set);
+      await loadAndPlayTrack(nextId, set, get);
       return;
     }
 
@@ -145,14 +232,14 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
         contextQueue: restContextQueue,
         history: appendHistory(history, currentTrackId, nextId),
       });
-      await loadAndPlayTrack(nextId, set);
+      await loadAndPlayTrack(nextId, set, get);
       return;
     }
 
     // 3. Ambas colas vacías — evaluar repeatMode
     if (repeatMode === 'track' && currentTrackId) {
       // Repetir la misma pista
-      await loadAndPlayTrack(currentTrackId, set);
+      await loadAndPlayTrack(currentTrackId, set, get);
       return;
     }
 
@@ -169,7 +256,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
           contextQueue: rest,
           history: appendHistory(history, currentTrackId, nextId),
         });
-        await loadAndPlayTrack(nextId, set);
+        await loadAndPlayTrack(nextId, set, get);
         return;
       }
     }
@@ -204,7 +291,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
         history: nextHistory,
         contextQueue: nextContextQueue,
       });
-      await loadAndPlayTrack(prevId, set);
+      await loadAndPlayTrack(prevId, set, get);
       return;
     }
 
@@ -259,7 +346,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
         userQueue: userQueue.slice(index + 1),
         history: appendHistory(history, currentTrackId, target),
       });
-      await loadAndPlayTrack(target, set);
+      await loadAndPlayTrack(target, set, get);
       return;
     }
 
@@ -269,7 +356,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
       contextQueue: contextQueue.slice(index + 1),
       history: appendHistory(history, currentTrackId, target),
     });
-    await loadAndPlayTrack(target, set);
+    await loadAndPlayTrack(target, set, get);
   },
 
   async setContextQueue(trackIds: string[], startIndex = 0, contextName = 'Tu biblioteca') {
@@ -294,8 +381,48 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     });
 
     if (trackToPlay) {
-      await loadAndPlayTrack(trackToPlay, set);
+      await loadAndPlayTrack(trackToPlay, set, get);
     }
+  },
+
+  async removeTrackEverywhere(trackId: string) {
+    const {
+      currentTrackId,
+      userQueue,
+      contextQueue,
+      originalContextQueue,
+      history,
+      repeatMode,
+    } = get();
+
+    const nextUserQueue = userQueue.filter((id) => id !== trackId);
+    const nextContextQueue = contextQueue.filter((id) => id !== trackId);
+    const nextOriginalContext = originalContextQueue.filter((id) => id !== trackId);
+    const nextHistory = history.filter((id) => id !== trackId);
+
+    set({
+      userQueue: nextUserQueue,
+      contextQueue: nextContextQueue,
+      originalContextQueue: nextOriginalContext,
+      history: nextHistory,
+    });
+
+    if (currentTrackId !== trackId) return;
+
+    const hasRemaining =
+      nextUserQueue.length > 0 ||
+      nextContextQueue.length > 0 ||
+      (repeatMode === 'context' && nextOriginalContext.length > 0);
+
+    if (!hasRemaining) {
+      stopAndClearCurrentTrack(set);
+      return;
+    }
+
+    // Limpiar currentTrackId antes de playNext para no apilar la pista borrada en history
+    // ni repetirla si repeatMode === 'track'.
+    set({ currentTrackId: null, currentTrackMeta: null });
+    await get().playNext();
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -361,7 +488,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
 
     // repeat track → reproducir la misma pista inmediatamente
     if (repeatMode === 'track' && currentTrackId) {
-      await loadAndPlayTrack(currentTrackId, set);
+      await loadAndPlayTrack(currentTrackId, set, get);
       return;
     }
 

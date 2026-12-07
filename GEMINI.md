@@ -40,6 +40,10 @@
 - **Qué necesito hacer o qué error me está dando:** Listo para despliegue bajo HTTPS y pruebas finales en dispositivo físico con iOS Safari (añadir a pantalla de inicio, pantalla de bloqueo y modo avión).
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-07 — Integridad al borrar pistas y robustez de conexión IndexedDB:**
+  - `src/lib/db.ts`: `deleteTrack(id)` ahora elimina el registro y limpia `trackIds` en todas las playlists manuales dentro de una única transacción `readwrite` atómica (`['tracks', 'playlists']`); `addTrackToPlaylist()` y `removeTrackFromPlaylist()` ejecutan lectura y escritura en una sola transacción `readwrite`; `getDB()` resetea `dbPromise` si `openDB` rechaza y gestiona `blocking()` (cierra conexión activa) y `terminated()` (reconexión tras suspensión en segundo plano de iOS); unificado el mapeo de registros con `toSummary()` y `toMetadata()`.
+  - `src/types/music.ts` y `src/store/usePlayerStore.ts`: añadida la acción `removeTrackEverywhere(trackId)` (limpia `userQueue`, `contextQueue`, `originalContextQueue` e `history`, avanza con `playNext()` si era la pista activa o detiene y limpia `currentTrackId: null` si no quedan pistas) y salto automático acotado (`skipMissingTrack`) en `loadAndPlayTrack()` cuando `getTrackRecord()` no devuelve registro o falla.
+  - `public/sw.js`: actualizada la versión de `CACHE_NAME` a `spotify-local-shell-v14`.
 - **2026-12-07 — Fix botón Play tras finalizar cola con `repeatMode: 'off'` (iOS PWA):**
   - `src/lib/audioController.ts`: exportado `hasSource()` (verifica `currentObjectUrl !== null` y `audioEl.getAttribute('src')`), sincronizado `_setIsPlaying(false)` en el `catch` (no `AbortError`) de `loadTrack()` y en `stopPlayback()`, y añadido `_setDuration(audioEl.duration)` en `durationchange` para MP3 VBR.
   - `src/store/usePlayerStore.ts`: `togglePlayPause()` recarga la pista con `loadAndPlayTrack()` si `hasSource()` es `false` y elimina la actualización optimista de `isPlaying` para depender únicamente de los eventos nativos `play` / `pause`.

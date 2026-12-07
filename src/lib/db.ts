@@ -34,10 +34,11 @@ const DB_NAME = 'spotify-local-pwa';
 const DB_VERSION = 1;
 
 let dbPromise: Promise<IDBPDatabase<MusicDB>> | null = null;
+let activeDb: IDBPDatabase<MusicDB> | null = null;
 
 function getDB(): Promise<IDBPDatabase<MusicDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<MusicDB>(DB_NAME, DB_VERSION, {
+    const opening = openDB<MusicDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
         // ── Tracks Store ──
         if (!db.objectStoreNames.contains('tracks')) {
@@ -55,9 +56,52 @@ function getDB(): Promise<IDBPDatabase<MusicDB>> {
           playlistStore.createIndex('by-createdAt', 'createdAt');
         }
       },
-    });
+      blocking() {
+        activeDb?.close();
+        activeDb = null;
+        dbPromise = null;
+      },
+      terminated() {
+        activeDb = null;
+        dbPromise = null;
+      },
+    })
+      .then((db) => {
+        activeDb = db;
+        return db;
+      })
+      .catch((err) => {
+        activeDb = null;
+        if (dbPromise === opening) {
+          dbPromise = null;
+        }
+        throw err;
+      });
+
+    dbPromise = opening;
   }
   return dbPromise;
+}
+
+// ─── Mappers internos ───────────────────────────────────────────────────────
+
+function toSummary(record: TrackRecord): TrackSummary {
+  return {
+    id: record.id,
+    title: record.title,
+    artist: record.artist,
+    album: record.album,
+    duration: record.duration,
+    contentHash: record.contentHash,
+    createdAt: record.createdAt,
+  };
+}
+
+function toMetadata(record: TrackRecord): TrackMetadata {
+  return {
+    ...toSummary(record),
+    coverBlob: record.coverBlob,
+  };
 }
 
 // ─── Track CRUD ─────────────────────────────────────────────────────────────
@@ -81,18 +125,7 @@ export async function getTrackRecord(id: string): Promise<TrackRecord | undefine
 export async function getTrackMetadata(id: string): Promise<TrackMetadata | undefined> {
   const record = await getTrackRecord(id);
   if (!record) return undefined;
-
-  // Excluir audioBlob del resultado
-  return {
-    id: record.id,
-    title: record.title,
-    artist: record.artist,
-    album: record.album,
-    duration: record.duration,
-    coverBlob: record.coverBlob,
-    contentHash: record.contentHash,
-    createdAt: record.createdAt,
-  };
+  return toMetadata(record);
 }
 
 /** Recupera solo la carátula de una pista (para miniaturas en la UI). */
@@ -105,37 +138,14 @@ export async function getTrackCover(id: string): Promise<Blob | undefined> {
 export async function getAllTrackSummaries(): Promise<TrackSummary[]> {
   const db = await getDB();
   const allRecords = await db.getAllFromIndex('tracks', 'by-createdAt');
-
-  return allRecords
-    .map((record): TrackSummary => ({
-      id: record.id,
-      title: record.title,
-      artist: record.artist,
-      album: record.album,
-      duration: record.duration,
-      contentHash: record.contentHash,
-      createdAt: record.createdAt,
-    }))
-    .reverse();
+  return allRecords.map(toSummary).reverse();
 }
 
 /** Devuelve todos los metadatos de tracks (sin audioBlob) ordenados por createdAt desc. */
 export async function getAllTrackMetadata(): Promise<TrackMetadata[]> {
   const db = await getDB();
   const allRecords = await db.getAllFromIndex('tracks', 'by-createdAt');
-
-  return allRecords
-    .map((record): TrackMetadata => ({
-      id: record.id,
-      title: record.title,
-      artist: record.artist,
-      album: record.album,
-      duration: record.duration,
-      coverBlob: record.coverBlob,
-      contentHash: record.contentHash,
-      createdAt: record.createdAt,
-    }))
-    .reverse(); // Más recientes primero
+  return allRecords.map(toMetadata).reverse();
 }
 
 /** Devuelve metadatos de un lote de tracks por sus IDs (preserva el orden). */
@@ -147,18 +157,7 @@ export async function getTrackMetadataBatch(ids: string[]): Promise<TrackMetadat
   const results: TrackMetadata[] = [];
   for (const id of ids) {
     const record = await store.get(id);
-    if (record) {
-      results.push({
-        id: record.id,
-        title: record.title,
-        artist: record.artist,
-        album: record.album,
-        duration: record.duration,
-        coverBlob: record.coverBlob,
-        contentHash: record.contentHash,
-        createdAt: record.createdAt,
-      });
-    }
+    if (record) results.push(toMetadata(record));
   }
 
   await tx.done;
@@ -175,27 +174,38 @@ export async function getTrackSummariesBatch(ids: string[]): Promise<TrackSummar
   const results: TrackSummary[] = [];
   for (const id of ids) {
     const record = await store.get(id);
-    if (record) {
-      results.push({
-        id: record.id,
-        title: record.title,
-        artist: record.artist,
-        album: record.album,
-        duration: record.duration,
-        contentHash: record.contentHash,
-        createdAt: record.createdAt,
-      });
-    }
+    if (record) results.push(toSummary(record));
   }
 
   await tx.done;
   return results;
 }
 
-/** Elimina una pista de IndexedDB (libera el Blob de la DB). */
+/**
+ * Elimina una pista de IndexedDB y limpia su referencia de `trackIds` en todas
+ * las playlists manuales dentro de UNA única transacción `readwrite` atómica.
+ */
 export async function deleteTrack(id: string): Promise<void> {
   const db = await getDB();
-  await db.delete('tracks', id);
+  const tx = db.transaction(['tracks', 'playlists'], 'readwrite');
+  const tracksStore = tx.objectStore('tracks');
+  const playlistsStore = tx.objectStore('playlists');
+
+  await tracksStore.delete(id);
+
+  let cursor = await playlistsStore.openCursor();
+  while (cursor) {
+    const playlist = cursor.value;
+    if (!playlist.smartRule && playlist.trackIds.includes(id)) {
+      await cursor.update({
+        ...playlist,
+        trackIds: playlist.trackIds.filter((trackId) => trackId !== id),
+      });
+    }
+    cursor = await cursor.continue();
+  }
+
+  await tx.done;
 }
 
 /** Devuelve el número total de pistas importadas. */
@@ -280,24 +290,36 @@ export async function deletePlaylist(id: string): Promise<void> {
   await db.delete('playlists', id);
 }
 
-/** Añade un trackId al final de una playlist existente (si no está ya). */
+/** Añade un trackId al final de una playlist en una única transacción readwrite. */
 export async function addTrackToPlaylist(playlistId: string, trackId: string): Promise<void> {
   const db = await getDB();
-  const playlist = await db.get('playlists', playlistId);
-  if (!playlist) return;
+  const tx = db.transaction('playlists', 'readwrite');
+  const store = tx.objectStore('playlists');
+  const playlist = await store.get(playlistId);
 
-  if (!playlist.trackIds.includes(trackId)) {
-    playlist.trackIds.push(trackId);
-    await db.put('playlists', playlist);
+  if (playlist && !playlist.trackIds.includes(trackId)) {
+    await store.put({
+      ...playlist,
+      trackIds: [...playlist.trackIds, trackId],
+    });
   }
+
+  await tx.done;
 }
 
-/** Elimina un trackId de una playlist existente. */
+/** Elimina un trackId de una playlist en una única transacción readwrite. */
 export async function removeTrackFromPlaylist(playlistId: string, trackId: string): Promise<void> {
   const db = await getDB();
-  const playlist = await db.get('playlists', playlistId);
-  if (!playlist) return;
+  const tx = db.transaction('playlists', 'readwrite');
+  const store = tx.objectStore('playlists');
+  const playlist = await store.get(playlistId);
 
-  playlist.trackIds = playlist.trackIds.filter((id) => id !== trackId);
-  await db.put('playlists', playlist);
+  if (playlist && playlist.trackIds.includes(trackId)) {
+    await store.put({
+      ...playlist,
+      trackIds: playlist.trackIds.filter((id) => id !== trackId),
+    });
+  }
+
+  await tx.done;
 }

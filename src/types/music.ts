@@ -121,6 +121,8 @@ export interface PlayerActions {
   playFromQueue: (source: 'user' | 'context', index: number) => Promise<void>;
   /** Carga una playlist/álbum como contexto de reproducción. */
   setContextQueue: (trackIds: string[], startIndex?: number, contextName?: string) => Promise<void>;
+  /** Limpia una pista eliminada de todas las colas, historial y reproducción activa. */
+  removeTrackEverywhere: (trackId: string) => Promise<void>;
 
   // ── Modos y UI del reproductor ──
   /** Alterna shuffle (baraja/restaura solo contextQueue). */
