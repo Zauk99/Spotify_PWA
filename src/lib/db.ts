@@ -5,6 +5,7 @@
 
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { TrackRecord, TrackMetadata, TrackSummary, Playlist } from '@/types/music';
+import { extractArtists, normalizeKey } from '@/lib/metadataParser';
 
 // ─── Schema ─────────────────────────────────────────────────────────────────
 interface MusicDB extends DBSchema {
@@ -201,6 +202,55 @@ export async function deleteTrack(id: string): Promise<void> {
 export async function getTrackCount(): Promise<number> {
   const db = await getDB();
   return db.count('tracks');
+}
+
+/** Devuelve el conjunto de IDs de pistas que disponen de coverBlob en IndexedDB. */
+export async function getTrackIdsWithCover(): Promise<Set<string>> {
+  const db = await getDB();
+  const tx = db.transaction('tracks', 'readonly');
+  const ids = new Set<string>();
+  let cursor = await tx.store.openCursor();
+  while (cursor) {
+    if (cursor.value.coverBlob) {
+      ids.add(cursor.value.id);
+    }
+    cursor = await cursor.continue();
+  }
+  await tx.done;
+  return ids;
+}
+
+/**
+ * Resuelve las pistas de una playlist:
+ * • Si tiene `smartRule` de tipo `'artist'`, filtra dinámicamente todas las
+ *   canciones cuyo `extractArtists(track)` coincida con `artistKey` (más recientes primero).
+ * • Si es manual, preserva el orden exacto de `playlist.trackIds`.
+ */
+export function resolvePlaylistTracks<T extends TrackSummary>(
+  playlist: Playlist,
+  allTracks: T[],
+): T[] {
+  if (playlist.smartRule?.type === 'artist') {
+    const targetKey = playlist.smartRule.artistKey;
+    return allTracks
+      .filter((track) =>
+        extractArtists(track).some((artist) => normalizeKey(artist) === targetKey),
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  if (playlist.trackIds.length === 0) return [];
+  const byId = new Map<string, T>();
+  for (const track of allTracks) {
+    byId.set(track.id, track);
+  }
+
+  const resolved: T[] = [];
+  for (const id of playlist.trackIds) {
+    const found = byId.get(id);
+    if (found) resolved.push(found);
+  }
+  return resolved;
 }
 
 // ─── Playlist CRUD ──────────────────────────────────────────────────────────

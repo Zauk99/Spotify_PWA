@@ -1,18 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { ListMusic, Play, Plus } from 'lucide-react';
-import type { Playlist } from '@/types/music';
+import { ListMusic, Play, Plus, Sparkles } from 'lucide-react';
+import type { Playlist, TrackSummary } from '@/types/music';
+import { resolvePlaylistTracks } from '@/lib/db';
 import TrackCover from '@/components/player/TrackCover';
 
 interface PlaylistListProps {
   playlists: Playlist[];
+  allTracks: TrackSummary[];
+  coverIds?: ReadonlySet<string>;
   onCreateClick: () => void;
-  onPlayPlaylist: (playlist: Playlist) => void;
+  onPlayPlaylist: (playlist: Playlist, resolvedIds: string[]) => void;
 }
 
 export default function PlaylistList({
   playlists,
+  allTracks,
+  coverIds,
   onCreateClick,
   onPlayPlaylist,
 }: PlaylistListProps) {
@@ -28,22 +33,27 @@ export default function PlaylistList({
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-primary">Crear playlist</p>
-          <p className="truncate text-xs text-muted">Organiza tus canciones locales</p>
+          <p className="truncate text-xs text-muted">Manual o inteligente por artista</p>
         </div>
       </button>
 
       {playlists.length > 0 && (
         <ul className="divide-y divide-border-subtle">
           {playlists.map((pl) => {
-            const firstTrackId = pl.trackIds[0];
+            const resolved = resolvePlaylistTracks(pl, allTracks);
+            const coverTrackId =
+              resolved.find((t) => !coverIds || coverIds.has(t.id))?.id ??
+              resolved[0]?.id;
+            const isSmart = Boolean(pl.smartRule);
+
             return (
               <li key={pl.id}>
                 <Link
                   href={`/library/${pl.id}`}
                   className="flex min-h-[60px] items-center gap-3 py-2 active:bg-surface-hover"
                 >
-                  {firstTrackId ? (
-                    <TrackCover trackId={firstTrackId} className="h-12 w-12" />
+                  {coverTrackId ? (
+                    <TrackCover trackId={coverTrackId} className="h-12 w-12" />
                   ) : (
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-elevated text-muted">
                       <ListMusic size={22} aria-hidden="true" />
@@ -51,20 +61,32 @@ export default function PlaylistList({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-primary">{pl.name}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-medium text-primary">{pl.name}</p>
+                      {isSmart && (
+                        <Sparkles
+                          size={13}
+                          className="shrink-0 text-accent"
+                          aria-label="Playlist inteligente"
+                        />
+                      )}
+                    </div>
                     <p className="truncate text-xs text-muted">
-                      Playlist • {pl.trackIds.length}{' '}
-                      {pl.trackIds.length === 1 ? 'canción' : 'canciones'}
+                      {isSmart ? 'Auto' : 'Playlist'} • {resolved.length}{' '}
+                      {resolved.length === 1 ? 'canción' : 'canciones'}
                     </p>
                   </div>
 
-                  {pl.trackIds.length > 0 && (
+                  {resolved.length > 0 && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        onPlayPlaylist(pl);
+                        onPlayPlaylist(
+                          pl,
+                          resolved.map((t) => t.id),
+                        );
                       }}
                       aria-label={`Reproducir ${pl.name}`}
                       className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-accent active:scale-90"

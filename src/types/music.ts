@@ -38,6 +38,13 @@ export interface TrackRecord extends TrackMetadata {
 }
 
 // ─── Playlist ───────────────────────────────────────────────────────────────
+/** Regla dinámica para playlists inteligentes auto-actualizables. */
+export interface PlaylistSmartRule {
+  type: 'artist';
+  artistKey: string;
+  artistName: string;
+}
+
 /** Referencia ligera a un conjunto ordenado de pistas (sin duplicar Blobs). */
 export interface Playlist {
   readonly id: string;
@@ -47,6 +54,8 @@ export interface Playlist {
   coverBlob?: Blob;
   /** Array ordenado de IDs de TrackRecord. NUNCA objetos Track completos. */
   trackIds: string[];
+  /** Si está presente, las pistas se resuelven dinámicamente según la regla. */
+  smartRule?: PlaylistSmartRule;
   createdAt: number;
 }
 

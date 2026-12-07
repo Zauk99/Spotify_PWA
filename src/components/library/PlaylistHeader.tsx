@@ -1,11 +1,21 @@
 'use client';
 
-import { ArrowLeft, ListMusic, Pencil, Play, Plus, Shuffle, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ListMusic,
+  Pencil,
+  Play,
+  Plus,
+  Shuffle,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import type { Playlist } from '@/types/music';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 
 interface PlaylistHeaderProps {
   playlist: Playlist;
+  coverTrackId: string | null;
   trackCount: number;
   shuffle: boolean;
   confirmDelete: boolean;
@@ -20,6 +30,7 @@ interface PlaylistHeaderProps {
 
 export default function PlaylistHeader({
   playlist,
+  coverTrackId,
   trackCount,
   shuffle,
   confirmDelete,
@@ -31,7 +42,8 @@ export default function PlaylistHeader({
   onToggleShuffle,
   onPlayAll,
 }: PlaylistHeaderProps) {
-  const { coverUrl, ambientColor } = useTrackArtwork(playlist.trackIds[0] ?? null);
+  const { coverUrl, ambientColor } = useTrackArtwork(coverTrackId);
+  const isSmart = Boolean(playlist.smartRule);
 
   return (
     <div
@@ -95,9 +107,21 @@ export default function PlaylistHeader({
           )}
         </div>
         <div className="min-w-0 flex-1">
+          {isSmart && (
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
+              <Sparkles size={11} aria-hidden="true" />
+              Playlist inteligente
+            </span>
+          )}
           <h1 className="truncate text-2xl font-bold text-primary">{playlist.name}</h1>
-          {playlist.description && (
-            <p className="mt-1 truncate text-xs text-muted">{playlist.description}</p>
+          {playlist.smartRule ? (
+            <p className="mt-1 truncate text-xs text-muted">
+              Auto-actualizable · {playlist.smartRule.artistName}
+            </p>
+          ) : (
+            playlist.description && (
+              <p className="mt-1 truncate text-xs text-muted">{playlist.description}</p>
+            )
           )}
           <p className="mt-1 text-xs text-muted">
             {trackCount} {trackCount === 1 ? 'canción' : 'canciones'}
@@ -106,14 +130,18 @@ export default function PlaylistHeader({
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onAddTracks}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold text-primary active:bg-surface-hover"
-        >
-          <Plus size={16} aria-hidden="true" />
-          <span>Añadir canciones</span>
-        </button>
+        {isSmart ? (
+          <span className="text-xs text-muted">Se actualiza al importar nuevos MP3</span>
+        ) : (
+          <button
+            type="button"
+            onClick={onAddTracks}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold text-primary active:bg-surface-hover"
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>Añadir canciones</span>
+          </button>
+        )}
         <div className="flex items-center gap-1">
           <button
             type="button"

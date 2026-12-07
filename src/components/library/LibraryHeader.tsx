@@ -4,7 +4,12 @@ import { FolderPlus, Settings } from 'lucide-react';
 import type { ImportBatchResult, ImportProgress } from '@/lib/importer';
 import ImportButton from './ImportButton';
 
-export type LibraryFilter = 'all' | 'playlists' | 'tracks';
+export type LibraryFilter =
+  | 'all'
+  | 'playlists'
+  | 'artists'
+  | 'albums'
+  | 'tracks';
 
 interface LibraryHeaderProps {
   loading: boolean;
@@ -21,6 +26,8 @@ interface LibraryHeaderProps {
 const FILTERS: ReadonlyArray<[LibraryFilter, string]> = [
   ['all', 'Todo'],
   ['playlists', 'Playlists'],
+  ['artists', 'Artistas'],
+  ['albums', 'Álbumes'],
   ['tracks', 'Canciones'],
 ];
 
@@ -72,13 +79,13 @@ export default function LibraryHeader({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {FILTERS.map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => onFilterChange(key)}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
               filter === key
                 ? 'bg-accent text-accent-foreground'
                 : 'border border-border-subtle bg-surface text-primary'

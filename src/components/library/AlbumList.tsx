@@ -1,0 +1,53 @@
+'use client';
+
+import Link from 'next/link';
+import { Disc3 } from 'lucide-react';
+import { encodeRouteKey, type AlbumGroup } from '@/lib/metadataParser';
+import TrackCover from '@/components/player/TrackCover';
+
+interface AlbumListProps {
+  albums: AlbumGroup[];
+}
+
+export default function AlbumList({ albums }: AlbumListProps) {
+  if (albums.length === 0) {
+    return (
+      <p className="px-6 py-12 text-center text-sm text-muted">
+        Aún no hay álbumes en tu biblioteca. Importa tus archivos MP3 para verlos aquí.
+      </p>
+    );
+  }
+
+  return (
+    <section aria-label="Álbumes" className="px-4 pb-4 pt-1">
+      <div className="grid grid-cols-2 gap-3">
+        {albums.map((album) => (
+          <Link
+            key={album.key}
+            href={`/library/album/${encodeRouteKey(album.key)}`}
+            className="flex flex-col rounded-md border border-border-subtle bg-surface p-3 transition-colors active:bg-surface-hover"
+          >
+            <div className="mb-2.5 aspect-square w-full overflow-hidden rounded bg-elevated">
+              {album.coverTrackId ? (
+                <TrackCover
+                  trackId={album.coverTrackId}
+                  className="h-full w-full rounded-none"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-muted">
+                  <Disc3 size={34} aria-hidden="true" />
+                </div>
+              )}
+            </div>
+
+            <p className="truncate text-sm font-semibold text-primary">{album.name}</p>
+            <p className="mt-0.5 truncate text-xs text-muted">
+              {album.primaryArtist} • {album.tracks.length}{' '}
+              {album.tracks.length === 1 ? 'canción' : 'canciones'}
+            </p>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}

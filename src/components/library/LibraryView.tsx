@@ -1,18 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Music2, Play, Shuffle } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
-import { getAllPlaylists, getAllTrackSummaries } from '@/lib/db';
+import { getAllPlaylists, getAllTrackSummaries, getTrackIdsWithCover } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
-import {
-  formatImportResultToast,
-  type ImportBatchResult,
-  type ImportProgress,
-} from '@/lib/importer';
+import { formatImportResultToast, type ImportBatchResult, type ImportProgress } from '@/lib/importer';
+import { groupTracksByAlbum, groupTracksByArtist } from '@/lib/metadataParser';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import SettingsSheet from '@/components/settings/SettingsSheet';
+import AlbumList from './AlbumList';
+import ArtistList from './ArtistList';
 import ImportButton from './ImportButton';
 import LibraryHeader, { type LibraryFilter } from './LibraryHeader';
 import PlaylistList from './PlaylistList';
@@ -23,6 +22,7 @@ import TrackRow from './TrackRow';
 export default function LibraryView() {
   const [tracks, setTracks] = useState<TrackSummary[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -36,11 +36,12 @@ export default function LibraryView() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAllTrackSummaries(), getAllPlaylists()])
-      .then(([trackList, playlistList]) => {
+    Promise.all([getAllTrackSummaries(), getAllPlaylists(), getTrackIdsWithCover()])
+      .then(([trackList, playlistList, covers]) => {
         if (!active) return;
         setTracks(trackList);
         setPlaylists(playlistList);
+        setCoverIds(covers);
       })
       .catch((err) => console.error('[LibraryView] Error leyendo IndexedDB:', err))
       .finally(() => {
@@ -51,10 +52,14 @@ export default function LibraryView() {
     };
   }, []);
 
+  const artists = useMemo(() => groupTracksByArtist(tracks, coverIds), [tracks, coverIds]);
+  const albums = useMemo(() => groupTracksByAlbum(tracks, coverIds), [tracks, coverIds]);
+
   const handleImported = useCallback(
     (result: ImportBatchResult) => {
       if (result.imported.length > 0) {
         setTracks((prev) => [...[...result.imported].reverse(), ...prev]);
+        getTrackIdsWithCover().then(setCoverIds).catch(() => {});
       }
       showToast(formatImportResultToast(result));
     },
@@ -72,10 +77,10 @@ export default function LibraryView() {
   );
 
   const handlePlayPlaylist = useCallback(
-    (pl: Playlist) => {
-      if (pl.trackIds.length === 0) return;
+    (pl: Playlist, resolvedIds: string[]) => {
+      if (resolvedIds.length === 0) return;
       initAudioController();
-      void setContextQueue(pl.trackIds, 0, pl.name);
+      void setContextQueue(resolvedIds, 0, pl.name);
     },
     [setContextQueue],
   );
@@ -85,11 +90,6 @@ export default function LibraryView() {
     initAudioController();
     void setContextQueue(tracks.map((t) => t.id), 0, 'Tu biblioteca');
   };
-
-  const handleQueued = useCallback(
-    (track: TrackSummary) => showToast(`Añadida a la cola: ${track.title}`),
-    [showToast],
-  );
 
   const showPlaylists = filter === 'all' || filter === 'playlists';
   const showTracks = filter === 'all' || filter === 'tracks';
@@ -119,8 +119,17 @@ export default function LibraryView() {
         )}
 
         {showPlaylists && (
-          <PlaylistList playlists={playlists} onCreateClick={() => setModalOpen(true)} onPlayPlaylist={handlePlayPlaylist} />
+          <PlaylistList
+            playlists={playlists}
+            allTracks={tracks}
+            coverIds={coverIds}
+            onCreateClick={() => setModalOpen(true)}
+            onPlayPlaylist={handlePlayPlaylist}
+          />
         )}
+
+        {filter === 'artists' && <ArtistList artists={artists} />}
+        {filter === 'albums' && <AlbumList albums={albums} />}
 
         {showTracks && tracks.length > 0 && (
           <div className="flex items-center justify-between px-4 pb-2 pt-1">
@@ -166,7 +175,7 @@ export default function LibraryView() {
           <ul className="touch-pan-y divide-y divide-border-subtle">
             {tracks.map((track) => (
               <li key={track.id}>
-                <TrackRow track={track} onPlay={handlePlayTrack} onQueued={handleQueued} />
+                <TrackRow track={track} onPlay={handlePlayTrack} onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)} />
               </li>
             ))}
           </ul>
