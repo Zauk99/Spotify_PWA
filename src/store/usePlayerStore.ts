@@ -111,16 +111,17 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   togglePlayPause() {
-    const { isPlaying, currentTrackId } = get();
+    const { currentTrackId } = get();
     if (!currentTrackId) return;
 
-    // Delegar al audioController sin import dinámico en esta path caliente;
-    // el controlador ya estará importado tras el primer playTrack.
-    import('@/lib/audioController').then(({ togglePlayback }) => {
+    // Sin actualización optimista: el estado isPlaying lo emiten los eventos 'play'/'pause'.
+    void import('@/lib/audioController').then(({ hasSource, togglePlayback }) => {
+      if (!hasSource()) {
+        void loadAndPlayTrack(currentTrackId, set);
+        return;
+      }
       togglePlayback();
     });
-
-    set({ isPlaying: !isPlaying });
   },
 
   async playNext() {

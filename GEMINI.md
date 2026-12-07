@@ -38,3 +38,9 @@
 ## 5. Tarea Actual / Bug Pendiente
 - **Archivo(s) en los que estoy trabajando ahora:** MVP completado (Fases 1 a 5 cerradas).
 - **Qué necesito hacer o qué error me está dando:** Listo para despliegue bajo HTTPS y pruebas finales en dispositivo físico con iOS Safari (añadir a pantalla de inicio, pantalla de bloqueo y modo avión).
+
+## 6. Registro de Cambios Recientes
+- **2026-12-07 — Fix botón Play tras finalizar cola con `repeatMode: 'off'` (iOS PWA):**
+  - `src/lib/audioController.ts`: exportado `hasSource()` (verifica `currentObjectUrl !== null` y `audioEl.getAttribute('src')`), sincronizado `_setIsPlaying(false)` en el `catch` (no `AbortError`) de `loadTrack()` y en `stopPlayback()`, y añadido `_setDuration(audioEl.duration)` en `durationchange` para MP3 VBR.
+  - `src/store/usePlayerStore.ts`: `togglePlayPause()` recarga la pista con `loadAndPlayTrack()` si `hasSource()` es `false` y elimina la actualización optimista de `isPlaying` para depender únicamente de los eventos nativos `play` / `pause`.
+  - `public/sw.js`: actualizada la versión de `CACHE_NAME` a `spotify-local-shell-v13`.

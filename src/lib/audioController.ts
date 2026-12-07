@@ -103,7 +103,12 @@ export function initAudioController(): void {
     syncPositionState();
   });
 
-  audioEl.addEventListener('durationchange', syncPositionState);
+  audioEl.addEventListener('durationchange', () => {
+    if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+      withStore((s) => s._setDuration(audioEl.duration));
+    }
+    syncPositionState();
+  });
   audioEl.addEventListener('seeked', syncPositionState);
   audioEl.addEventListener('playing', () => {
     setPlaybackState('playing');
@@ -170,10 +175,16 @@ export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<v
       return;
     }
     console.error('[audioController] Error al reproducir:', err);
+    withStore((s) => s._setIsPlaying(false));
   }
 }
 
 // ─── Controles de transporte ────────────────────────────────────────────────
+
+/** Indica si hay una fuente de audio activa (ObjectURL en módulo + atributo src). */
+export function hasSource(): boolean {
+  return currentObjectUrl !== null && Boolean(getAudio().getAttribute('src'));
+}
 
 export function togglePlayback(): void {
   const audioEl = getAudio();
@@ -209,6 +220,7 @@ export function stopPlayback(): void {
 
   audioEl.removeAttribute('src');
   audioEl.load();
+  withStore((s) => s._setIsPlaying(false));
 }
 
 // ─── MediaSession API (Parche iOS Lock Screen & Dynamic Island) ─────────────
