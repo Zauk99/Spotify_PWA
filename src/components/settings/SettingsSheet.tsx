@@ -4,12 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Bug, Check, ShieldCheck, X } from 'lucide-react';
 import { APP_VERSION, BUILD_HASH } from '@/lib/appVersion';
-import {
-  THEMES,
-  applyTheme,
-  getStoredTheme,
-  type ThemeId,
-} from '@/lib/theme';
+import { THEMES, applyTheme, getStoredTheme, type ThemeId } from '@/lib/theme';
+import InstallGuideModal from '@/components/pwa/InstallGuideModal';
+import StorageMaintenanceSection from './StorageMaintenanceSection';
 
 interface SettingsSheetProps {
   open: boolean;
@@ -21,6 +18,7 @@ const subscribeNoop = () => () => {};
 export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [selectedTheme, setSelectedTheme] = useState<ThemeId | null>(null);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
 
   const activeTheme: ThemeId = selectedTheme ?? (isClient ? getStoredTheme() : 'kova');
 
@@ -46,6 +44,11 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     applyTheme(id);
   };
 
+  const handleClose = () => {
+    setInstallGuideOpen(false);
+    onClose();
+  };
+
   return createPortal(
     <div
       aria-hidden={!open}
@@ -54,7 +57,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       }`}
     >
       <div
-        onClick={onClose}
+        onClick={handleClose}
         className="absolute inset-0 touch-none overscroll-none bg-black/60 transition-opacity duration-200"
         style={{ opacity: open ? 1 : 0 }}
       />
@@ -73,7 +76,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           <h2 className="text-lg font-bold tracking-tight text-primary">Ajustes</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Cerrar ajustes"
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-muted active:bg-surface-hover active:text-primary"
           >
@@ -145,6 +148,11 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
             })}
           </div>
 
+          <StorageMaintenanceSection
+            open={open}
+            onOpenInstallGuide={() => setInstallGuideOpen(true)}
+          />
+
           <div className="mt-6 border-t border-border-subtle pt-5">
             <p className="mb-3 text-xs font-semibold tracking-wider text-muted uppercase">
               Privacidad y soporte
@@ -181,6 +189,10 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           </div>
         </div>
       </section>
+      <InstallGuideModal
+        open={open && installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+      />
     </div>,
     document.body,
   );

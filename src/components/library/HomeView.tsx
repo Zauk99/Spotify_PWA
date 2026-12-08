@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronRight, ListMusic, Music2, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronRight, ListMusic, Sparkles } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import {
   getAllPlaylists,
@@ -17,6 +17,7 @@ import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
+import OnboardingCard, { InstallHintBanner } from '@/components/pwa/OnboardingCard';
 import ImportButton from './ImportButton';
 import StatusToast from './StatusToast';
 import { useTrackDeleted } from '@/hooks/useTrackDeleted';
@@ -117,20 +118,18 @@ export default function HomeView() {
         {loading ? (
           <p className="px-4 py-6 text-sm text-muted">Cargando…</p>
         ) : tracks.length === 0 && playlists.length === 0 ? (
-          <div className="px-4 pt-6">
-            <div className="flex flex-col items-start rounded-2xl border border-border-subtle bg-surface p-6">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-border-subtle bg-elevated text-accent">
-                <Music2 size={22} aria-hidden="true" />
-              </div>
-              <h2 className="text-base font-semibold text-primary">Reproducción local pura</h2>
-              <p className="mt-1 mb-5 text-sm leading-relaxed text-muted">
-                Importa tus archivos de audio para escucharlos sin conexión, sin cuentas y sin salir de tu dispositivo.
-              </p>
-              <ImportButton variant="primary" label="Importar archivos de audio" onImported={handleImported} onNotify={showToast} />
-            </div>
+          <div className="px-4 pt-4">
+            <OnboardingCard onImported={handleImported} onNotify={showToast} />
           </div>
         ) : (
           <div className="flex flex-col gap-6 pt-4">
+            {tracks.length === 0 ? (
+              <div className="px-4">
+                <OnboardingCard onImported={handleImported} onNotify={showToast} />
+              </div>
+            ) : (
+              <InstallHintBanner className="mx-4" />
+            )}
             {recentTracks.length > 0 && (
               <section aria-label="Añadidas recientemente">
                 <div className="mb-2.5 flex items-center justify-between px-4">

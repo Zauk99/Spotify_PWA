@@ -5,7 +5,7 @@
 //   para no interrumpir jamás una pista de audio en reproducción.
 // • No toca IndexedDB ni intercepta blobs/streams locales.
 
-const CACHE_NAME = 'kova-cache-a0df8f6-1796769597394';
+const CACHE_NAME = 'kova-cache-6f5e909-1796769854867';
 const NAVIGATION_TIMEOUT_MS = 3500;
 
 const APP_SHELL = [
