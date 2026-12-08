@@ -38,6 +38,10 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
   - Único `HTMLAudioElement` Singleton fuera de React, sin `AudioContext` y con liberación estricta mediante `URL.revokeObjectURL()`.
   - Integración completa con pantalla de bloqueo y Dynamic Island (`navigator.mediaSession` con carátula Base64 `512×512` y controles de pista).
   - Gesto táctil *Swipe to Queue* con resistencia elástica y paneles desplegables acelerados por GPU (`translate3d`, `scale`, `opacity`).
+- **Service Worker offline con actualización sin cortes (`scripts/sw.template.js` + `scripts/generate-sw.mjs`):**
+  - Versionado automático de caché (`kova-cache-<build>`) en cada `dev` y `build`, eliminando cachés obsoletas al activarse.
+  - Estrategias híbridas: *Network-First* con timeout de 3,5 s (`AbortController`) para navegación HTML, *Cache-First* para chunks inmutables `/_next/static/` y *Stale-While-Revalidate* para `manifest.json`, iconos y recursos de `public/`.
+  - Activación diferida mediante aviso discreto de **«Nueva versión disponible»** (`SKIP_WAITING` bajo confirmación del usuario y recarga única controlada en `controllerchange`) para no interrumpir nunca una canción en reproducción.
 
 ---
 
@@ -71,6 +75,7 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
 | Estilos | Tailwind CSS 4 + Design Tokens CSS (`data-theme`) |
 | Estado de reproducción | Zustand 5 (solo IDs y `TrackSummary`, cero `Blob` en memoria React) |
 | Persistencia local | IndexedDB transaccional vía `idb` 8 |
+| PWA / Offline | Service Worker autogenerado (`kova-cache-<build>`) + aviso de actualización controlada |
 | Iconografía | `lucide-react` + monograma vectorial propio de Kova |
 
 ---
