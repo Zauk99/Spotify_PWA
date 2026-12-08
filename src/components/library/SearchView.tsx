@@ -1,41 +1,62 @@
 'use client';
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
-import type { TrackSummary } from '@/types/music';
-import { getAllTrackSummaries } from '@/lib/db';
+import { Disc3, ListMusic, Search, User, X } from 'lucide-react';
+import type { Playlist, TrackSummary } from '@/types/music';
+import { getAllPlaylists, getAllTrackSummaries } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
+import { groupTracksByAlbum, groupTracksByArtist } from '@/lib/metadataParser';
+import { albumHref, artistHref, navigateTo, playlistHref } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
+import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import StatusToast from './StatusToast';
 import TrackRow from './TrackRow';
+import { SearchEntityRow, SearchSection } from './SearchSections';
 
 /** Máximo de filas con carátula en el DOM (mobile-60fps-motion). */
 const MAX_RESULTS = 100;
+/** Elementos por sección en el modo "Todo". */
+const PREVIEW_COUNT = 4;
+
+type SearchFilter = 'all' | 'tracks' | 'artists' | 'albums' | 'playlists';
+
+const FILTERS: { id: SearchFilter; label: string }[] = [
+  { id: 'all', label: 'Todo' },
+  { id: 'tracks', label: 'Canciones' },
+  { id: 'artists', label: 'Artistas' },
+  { id: 'albums', label: 'Álbumes' },
+  { id: 'playlists', label: 'Playlists' },
+];
 
 /** Minúsculas y sin tildes para comparar "Canción" con "cancion". */
 function normalize(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-interface IndexedTrack {
-  track: TrackSummary;
-  haystack: string;
+function matchesAll(haystack: string, terms: string[]): boolean {
+  return terms.every((term) => haystack.includes(term));
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default function SearchView() {
   const [tracks, setTracks] = useState<TrackSummary[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<SearchFilter>('all');
   const deferredQuery = useDeferredValue(query);
   const { toast, showToast, dismissToast } = useStatusToast();
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
 
   useEffect(() => {
     let active = true;
-    getAllTrackSummaries()
-      .then((list) => {
-        if (active) setTracks(list);
+    Promise.all([getAllTrackSummaries(), getAllPlaylists()])
+      .then(([list, pls]) => {
+        if (!active) return;
+        setTracks(list);
+        setPlaylists(pls);
       })
       .catch((err) => console.error('[SearchView] Error leyendo IndexedDB:', err))
       .finally(() => {
@@ -46,44 +67,51 @@ export default function SearchView() {
     };
   }, []);
 
-  const index = useMemo<IndexedTrack[]>(
-    () =>
-      tracks.map((track) => ({
-        track,
-        haystack: normalize(`${track.title} ${track.artist} ${track.album}`),
-      })),
-    [tracks],
-  );
+  useTrackDeleted((id) => setTracks((prev) => prev.filter((t) => t.id !== id)));
+
+  const artists = useMemo(() => groupTracksByArtist(tracks), [tracks]);
+  const albums = useMemo(() => groupTracksByAlbum(tracks), [tracks]);
 
   const trimmed = deferredQuery.trim();
-  const matches = useMemo(() => {
+  const results = useMemo(() => {
     const terms = normalize(trimmed).split(/\s+/).filter(Boolean);
-    if (terms.length === 0) return [];
-    return index
-      .filter(({ haystack }) => terms.every((term) => haystack.includes(term)))
-      .map(({ track }) => track);
-  }, [index, trimmed]);
+    if (terms.length === 0) return null;
+    return {
+      tracks: tracks.filter((t) => matchesAll(normalize(`${t.title} ${t.artist} ${t.album}`), terms)),
+      artists: artists.filter((a) => matchesAll(normalize(a.name), terms)),
+      albums: albums.filter((a) => matchesAll(normalize(`${a.name} ${a.primaryArtist}`), terms)),
+      playlists: playlists.filter((p) => matchesAll(normalize(p.name), terms)),
+    };
+  }, [tracks, artists, albums, playlists, trimmed]);
 
-  const visible = matches.slice(0, MAX_RESULTS);
+  const show = (kind: Exclude<SearchFilter, 'all'>) => filter === 'all' || filter === kind;
+  const limit = (list: unknown[], kind: Exclude<SearchFilter, 'all'>) =>
+    filter === 'all' ? PREVIEW_COUNT : kind === 'tracks' ? MAX_RESULTS : list.length;
+
+  const visibleTracks = useMemo(
+    () => (results ? results.tracks.slice(0, filter === 'all' ? PREVIEW_COUNT : MAX_RESULTS) : []),
+    [results, filter],
+  );
 
   const handlePlay = useCallback(
     (trackId: string) => {
-      const startIndex = visible.findIndex((t) => t.id === trackId);
+      const startIndex = visibleTracks.findIndex((t) => t.id === trackId);
       if (startIndex < 0) return;
       initAudioController();
-      void setContextQueue(
-        visible.map((t) => t.id),
-        startIndex,
-        `Búsqueda: "${trimmed}"`,
-      );
+      void setContextQueue(visibleTracks.map((t) => t.id), startIndex, `Búsqueda: "${trimmed}"`);
     },
-    [visible, setContextQueue, trimmed],
+    [visibleTracks, setContextQueue, trimmed],
   );
 
-  const handleQueued = useCallback(
-    (track: TrackSummary) => showToast(`Añadida a la cola: ${track.title}`),
-    [showToast],
-  );
+  const total = results
+    ? (show('tracks') ? results.tracks.length : 0) +
+      (show('artists') ? results.artists.length : 0) +
+      (show('albums') ? results.albums.length : 0) +
+      (show('playlists') ? results.playlists.length : 0)
+    : 0;
+
+  const seeAll = (kind: Exclude<SearchFilter, 'all'>, count: number) =>
+    filter === 'all' && count > PREVIEW_COUNT ? () => setFilter(kind) : undefined;
 
   return (
     <div className="relative flex h-full flex-col">
@@ -102,7 +130,7 @@ export default function SearchView() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="¿Qué quieres escuchar?"
-            aria-label="Buscar por título, artista o álbum"
+            aria-label="Buscar canciones, artistas, álbumes o playlists"
             className="min-h-[44px] min-w-0 flex-1 bg-transparent text-base font-medium text-primary placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
@@ -116,6 +144,24 @@ export default function SearchView() {
             </button>
           )}
         </div>
+        <div role="tablist" aria-label="Filtrar resultados" className="scrollbar-none -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.id}
+              onClick={() => setFilter(f.id)}
+              className={`min-h-[40px] shrink-0 rounded-xl border px-4 text-xs font-semibold active:scale-95 ${
+                filter === f.id
+                  ? 'border-accent bg-accent text-accent-foreground'
+                  : 'border-border-subtle bg-surface text-primary'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </header>
 
       <div className="scroll-area min-h-0 flex-1 pb-36">
@@ -125,31 +171,79 @@ export default function SearchView() {
           <p className="px-6 py-12 text-center text-sm text-muted">
             Todavía no hay canciones. Importa tus MP3 desde Inicio o Biblioteca.
           </p>
-        ) : trimmed === '' ? (
+        ) : !results ? (
           <p className="px-6 py-12 text-center text-sm tabular-nums text-muted">
-            Busca entre tus {tracks.length} canciones locales por título, artista o álbum.
+            Busca entre tus {tracks.length} canciones, artistas, álbumes y playlists locales.
           </p>
-        ) : matches.length === 0 ? (
+        ) : total === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="truncate text-base font-semibold text-primary">
               No hay resultados para &ldquo;{trimmed}&rdquo;
             </p>
-            <p className="mt-1 text-sm text-muted">Prueba con otras palabras o revisa la ortografía.</p>
+            <p className="mt-1 text-sm text-muted">Prueba con otras palabras o cambia el filtro.</p>
           </div>
         ) : (
           <>
-            <p className="px-4 pb-2 pt-2 text-xs tabular-nums text-muted">
-              {matches.length > MAX_RESULTS
-                ? `Mostrando ${MAX_RESULTS} de ${matches.length} resultados`
-                : `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`}
-            </p>
-            <ul className="touch-pan-y divide-y divide-border-subtle">
-              {visible.map((track) => (
-                <li key={track.id}>
-                  <TrackRow track={track} onPlay={handlePlay} onQueued={handleQueued} />
-                </li>
-              ))}
-            </ul>
+            {show('artists') && results.artists.length > 0 && (
+              <SearchSection title="Artistas" count={results.artists.length} onSeeAll={seeAll('artists', results.artists.length)}>
+                {results.artists.slice(0, limit(results.artists, 'artists')).map((a) => (
+                  <SearchEntityRow
+                    key={a.key}
+                    icon={<User size={20} />}
+                    title={a.name}
+                    subtitle={plural(a.tracks.length, 'canción', 'canciones')}
+                    onOpen={() => navigateTo(artistHref(a.key))}
+                  />
+                ))}
+              </SearchSection>
+            )}
+            {show('albums') && results.albums.length > 0 && (
+              <SearchSection title="Álbumes" count={results.albums.length} onSeeAll={seeAll('albums', results.albums.length)}>
+                {results.albums.slice(0, limit(results.albums, 'albums')).map((a) => (
+                  <SearchEntityRow
+                    key={a.key}
+                    icon={<Disc3 size={20} />}
+                    title={a.name}
+                    subtitle={`${a.primaryArtist} · ${plural(a.tracks.length, 'canción', 'canciones')}`}
+                    onOpen={() => navigateTo(albumHref(a.key))}
+                  />
+                ))}
+              </SearchSection>
+            )}
+            {show('playlists') && results.playlists.length > 0 && (
+              <SearchSection title="Playlists" count={results.playlists.length} onSeeAll={seeAll('playlists', results.playlists.length)}>
+                {results.playlists.slice(0, limit(results.playlists, 'playlists')).map((p) => (
+                  <SearchEntityRow
+                    key={p.id}
+                    icon={<ListMusic size={20} />}
+                    title={p.name}
+                    subtitle={p.smartRule ? 'Playlist inteligente' : plural(p.trackIds.length, 'canción', 'canciones')}
+                    onOpen={() => navigateTo(playlistHref(p.id))}
+                  />
+                ))}
+              </SearchSection>
+            )}
+            {show('tracks') && results.tracks.length > 0 && (
+              <SearchSection title="Canciones" count={results.tracks.length} onSeeAll={seeAll('tracks', results.tracks.length)}>
+                <ul className="touch-pan-y divide-y divide-border-subtle">
+                  {visibleTracks.map((track) => (
+                    <li key={track.id}>
+                      <TrackRow
+                        track={track}
+                        onPlay={handlePlay}
+                        onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)}
+                        onNotify={showToast}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {filter === 'tracks' && results.tracks.length > MAX_RESULTS && (
+                  <p className="px-4 pt-2 text-xs tabular-nums text-muted">
+                    Mostrando {MAX_RESULTS} de {results.tracks.length} resultados
+                  </p>
+                )}
+              </SearchSection>
+            )}
           </>
         )}
       </div>
@@ -158,4 +252,3 @@ export default function SearchView() {
     </div>
   );
 }
-

@@ -15,6 +15,7 @@ import { useStatusToast } from '@/hooks/useStatusToast';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import StatusToast from './StatusToast';
+import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import TrackRow from './TrackRow';
 
 interface CollectionDetailViewProps {
@@ -39,6 +40,8 @@ export default function CollectionDetailView({
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
+
+  useTrackDeleted((id) => setAllTracks((prev) => prev.filter((t) => t.id !== id)));
 
   const targetKey = useMemo(() => decodeRouteKey(routeKey), [routeKey]);
 
@@ -199,6 +202,7 @@ export default function CollectionDetailView({
               track={track}
               onPlay={() => handlePlay(idx)}
               onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)}
+              onNotify={showToast}
             />
           </li>
         ))}

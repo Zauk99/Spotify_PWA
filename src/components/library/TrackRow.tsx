@@ -1,16 +1,19 @@
 'use client';
 
 import { useRef, useState, type TouchEvent } from 'react';
-import { Heart, ListPlus, X } from 'lucide-react';
+import { Heart, ListPlus, MoreHorizontal, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
+import TrackActionSheet from './TrackActionSheet';
 
 interface TrackRowProps {
   track: TrackSummary;
   onPlay: (trackId: string) => void;
   onQueued?: (track: TrackSummary) => void;
   onRemove?: (trackId: string) => void;
+  /** Mensaje breve (toast) tras acciones del menú contextual. */
+  onNotify?: (message: string) => void;
 }
 
 const SWIPE_TRIGGER_PX = 56;
@@ -34,7 +37,8 @@ function computeElasticOffset(rawDeltaX: number): number {
   return Math.min(SWIPE_MAX_PX, elastic);
 }
 
-export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRowProps) {
+export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }: TrackRowProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const isActive = usePlayerStore((s) => s.currentTrackId === track.id);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
   const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(track.id));
@@ -183,6 +187,19 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
         >
           <ListPlus size={20} aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen(true);
+          }}
+          onTouchStart={(e) => e.stopPropagation()}
+          aria-label={`Más acciones para ${track.title}`}
+          aria-haspopup="dialog"
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-muted transition-transform active:scale-90 active:text-primary"
+        >
+          <MoreHorizontal size={20} aria-hidden="true" />
+        </button>
         {onRemove && (
           <button
             type="button"
@@ -197,6 +214,9 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
           </button>
         )}
       </div>
+      {menuOpen && (
+        <TrackActionSheet track={track} onClose={() => setMenuOpen(false)} onNotify={onNotify} />
+      )}
     </div>
   );
 }

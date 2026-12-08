@@ -19,6 +19,7 @@ import AddTracksSheet from './AddTracksSheet';
 import PlaylistHeader from './PlaylistHeader';
 import PlaylistModal from './PlaylistModal';
 import StatusToast from './StatusToast';
+import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import TrackRow from './TrackRow';
 
 export default function PlaylistDetailView({ playlistId }: { playlistId: string }) {
@@ -67,6 +68,8 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
       active = false;
     };
   }, [playlistId]);
+
+  useTrackDeleted((id) => setAllTracks((prev) => prev.filter((t) => t.id !== id)));
 
   const tracks = useMemo(
     () => (playlist ? resolvePlaylistTracks(playlist, allTracks) : []),
@@ -154,6 +157,10 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
                 track={track}
                 onPlay={() => handlePlay(index)}
                 onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)}
+                onNotify={(msg) => {
+                  showToast(msg);
+                  void refreshPlaylist();
+                }}
                 onRemove={isSmart ? undefined : (id) => void handleRemoveTrack(id)}
               />
             </li>

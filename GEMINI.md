@@ -41,6 +41,12 @@
 - **Qué necesito hacer o qué error me está dando:** Listo para publicación abierta en GitHub y despliegue bajo HTTPS.
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-08 — Menú contextual de canción (`⋯`) y buscador mejorado:**
+  - `src/components/library/TrackActionSheet.tsx` (nuevo): Bottom Sheet (portal, backdrop cerrable, Escape, foco restaurado, `translate3d`) con cabecera (carátula, título y artista truncados) y acciones: Reproducir a continuación, Añadir a la cola, Añadir/Quitar Favoritas, Añadir a una playlist (selector de playlists manuales), Ir al artista / Ir al álbum (`navigateTo`, 100 % cliente) y Eliminar de la biblioteca (rojo sutil, confirmación en dos pasos; usa `deleteTrack` + `removeTrackEverywhere`).
+  - `src/hooks/useTrackDeleted.ts` (nuevo): evento `kova:track-deleted` para que las vistas montadas quiten la pista borrada de su estado local.
+  - `src/store/usePlayerStore.ts` y `src/types/music.ts`: nueva acción `playNextInQueue(trackId)` (inserta al principio de `userQueue`, sin tocar `contextQueue`).
+  - `TrackRow.tsx`: botón `⋯` 44×44 con `stopPropagation()` y prop `onNotify`; `HomeView.tsx`, `LibraryView.tsx`, `CollectionDetailView.tsx`, `PlaylistDetailView.tsx` pasan `onNotify={showToast}` (toast ~3 s) y escuchan `useTrackDeleted`.
+  - `SearchView.tsx` y `SearchSections.tsx` (nuevo): chips Todo/Canciones/Artistas/Álbumes/Playlists, búsqueda sin mayúsculas ni tildes por título, artista, álbum y playlist, secciones agrupadas en «Todo» con «Ver todo», apertura en cliente de artista/álbum/playlist, botón `×` y estado vacío.
 - **2026-12-08 — Reanudar sesión, Favoritas y «Escuchadas recientemente»:**
   - `src/lib/playerPersistence.ts` (nuevo), `src/types/music.ts` y `src/store/usePlayerStore.ts`: sesión en `localStorage` (`kova_session_v1`: pista, `currentTime`, colas, `shuffle`, `repeatMode`) con throttle de 3 s, guardado al cambiar de pista/colas y en `visibilitychange`/`pagehide`; al arrancar se valida contra IndexedDB (IDs borrados descartados) y se restaura con `isPlaying: false` sin llamar a `play()`; el primer Play carga el Blob y reanuda en el segundo guardado (si `< duration - 2`). `favoriteTrackIds` (`kova_favorites_v1`, `toggleFavorite`) y `recentPlays` (`kova_history_v1`, 30 máx. `{ trackId, playedAt }`, sin duplicados) con limpieza de huérfanos en `removeTrackEverywhere`.
   - `src/lib/audioController.ts`: `loadTrack(blob, meta, startAt?)` espera `loadedmetadata` y posiciona `currentTime` antes de `play()` (flujo de `ended` intacto).

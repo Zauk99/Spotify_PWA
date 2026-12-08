@@ -18,6 +18,7 @@ import PlaylistList from './PlaylistList';
 import PlaylistModal from './PlaylistModal';
 import StatusToast from './StatusToast';
 import CollectionDetailView from './CollectionDetailView';
+import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import TrackRow from './TrackRow';
 
 export default function LibraryView() {
@@ -58,6 +59,11 @@ export default function LibraryView() {
       active = false;
     };
   }, []);
+
+  useTrackDeleted((id) => {
+    setTracks((prev) => prev.filter((t) => t.id !== id));
+    setPlaylists((prev) => prev.map((p) => ({ ...p, trackIds: p.trackIds.filter((t) => t !== id) })));
+  });
 
   const artists = useMemo(() => groupTracksByArtist(tracks, coverIds), [tracks, coverIds]);
   const albums = useMemo(() => groupTracksByAlbum(tracks, coverIds), [tracks, coverIds]);
@@ -209,7 +215,7 @@ export default function LibraryView() {
           <ul className="touch-pan-y divide-y divide-border-subtle">
             {tracks.map((track) => (
               <li key={track.id}>
-                <TrackRow track={track} onPlay={handlePlayTrack} onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)} />
+                <TrackRow track={track} onPlay={handlePlayTrack} onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)} onNotify={showToast} />
               </li>
             ))}
           </ul>

@@ -382,6 +382,10 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     set((state) => ({ userQueue: [...state.userQueue, trackId] }));
   },
 
+  playNextInQueue(trackId: string) {
+    set((state) => ({ userQueue: [trackId, ...state.userQueue] }));
+  },
+
   removeFromQueue(index: number) {
     set((state) => ({
       userQueue: state.userQueue.filter((_, i) => i !== index),

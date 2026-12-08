@@ -123,6 +123,8 @@ export interface PlayerActions {
   // ── Cola ──
   /** Encola una pista al final de userQueue. */
   addToQueue: (trackId: string) => void;
+  /** Inserta una pista al principio de userQueue (sin tocar contextQueue). */
+  playNextInQueue: (trackId: string) => void;
   /** Elimina una pista de userQueue por su índice. */
   removeFromQueue: (index: number) => void;
   /** Vacía por completo userQueue. */

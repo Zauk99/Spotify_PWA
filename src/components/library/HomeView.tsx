@@ -19,6 +19,7 @@ import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
 import ImportButton from './ImportButton';
 import StatusToast from './StatusToast';
+import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import TrackRow from './TrackRow';
 
 export default function HomeView() {
@@ -49,6 +50,8 @@ export default function HomeView() {
       active = false;
     };
   }, []);
+
+  useTrackDeleted((id) => setTracks((prev) => prev.filter((t) => t.id !== id)));
 
   const artistCount = useMemo(() => groupTracksByArtist(tracks).length, [tracks]);
   const recentTracks = useMemo(() => tracks.slice(0, 10), [tracks]);
@@ -220,7 +223,7 @@ export default function HomeView() {
                 <ul className="touch-pan-y divide-y divide-border-subtle border-y border-border-subtle">
                   {previewTracks.map((track) => (
                     <li key={track.id}>
-                      <TrackRow track={track} onPlay={handlePlayTrack} onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)} />
+                      <TrackRow track={track} onPlay={handlePlayTrack} onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)} onNotify={showToast} />
                     </li>
                   ))}
                 </ul>
