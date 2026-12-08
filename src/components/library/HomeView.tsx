@@ -30,6 +30,7 @@ export default function HomeView() {
 
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
+  const recentPlays = usePlayerStore((s) => s.recentPlays);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +53,20 @@ export default function HomeView() {
   const artistCount = useMemo(() => groupTracksByArtist(tracks).length, [tracks]);
   const recentTracks = useMemo(() => tracks.slice(0, 10), [tracks]);
   const previewTracks = useMemo(() => tracks.slice(0, 6), [tracks]);
+  const listenedTracks = useMemo(() => {
+    const byId = new Map(tracks.map((t) => [t.id, t]));
+    return recentPlays.flatMap((r) => byId.get(r.trackId) ?? []);
+  }, [tracks, recentPlays]);
+
+  const handlePlayListened = useCallback(
+    (trackId: string) => {
+      const idx = listenedTracks.findIndex((t) => t.id === trackId);
+      if (idx < 0) return;
+      initAudioController();
+      void setContextQueue(listenedTracks.map((t) => t.id), idx, 'Escuchadas recientemente');
+    },
+    [listenedTracks, setContextQueue],
+  );
 
   const handleImported = useCallback(
     (result: ImportBatchResult) => {
@@ -137,6 +152,28 @@ export default function HomeView() {
                         {track.title}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-muted">{track.artist}</p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {listenedTracks.length > 0 && (
+              <section aria-label="Escuchadas recientemente">
+                <h2 className="mb-2.5 px-4 text-xs font-semibold tracking-wider text-muted uppercase">Escuchadas recientemente</h2>
+                <div className="flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {listenedTracks.map((track) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => handlePlayListened(track.id)}
+                      className="flex min-h-[56px] w-56 shrink-0 items-center gap-2.5 rounded-xl border border-border-subtle bg-surface p-2 text-left transition-colors active:bg-surface-hover"
+                    >
+                      <TrackCover trackId={track.id} className="h-10 w-10 rounded-lg border border-border-subtle" />
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate text-xs font-semibold ${currentTrackId === track.id ? 'text-accent' : 'text-primary'}`}>{track.title}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted">{track.artist}</p>
+                      </div>
                     </button>
                   ))}
                 </div>

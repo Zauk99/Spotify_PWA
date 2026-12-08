@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Disc3, Play, Shuffle, User } from 'lucide-react';
+import { ArrowLeft, Disc3, Heart, Play, Shuffle, User } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { getAllTrackSummaries, getTrackIdsWithCover } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
@@ -18,14 +18,19 @@ import StatusToast from './StatusToast';
 import TrackRow from './TrackRow';
 
 interface CollectionDetailViewProps {
-  kind: 'artist' | 'album';
+  kind: 'artist' | 'album' | 'favorites';
   routeKey: string;
+  /** Vuelta personalizada (Favoritas se abre en cliente sin cambiar de ruta). */
+  onBack?: () => void;
 }
 
 export default function CollectionDetailView({
   kind,
   routeKey,
+  onBack,
 }: CollectionDetailViewProps) {
+  const goBack = onBack ?? (() => navigateTo('/library'));
+  const favoriteTrackIds = usePlayerStore((s) => s.favoriteTrackIds);
   const [allTracks, setAllTracks] = useState<TrackSummary[]>([]);
   const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -55,6 +60,16 @@ export default function CollectionDetailView({
   }, []);
 
   const collection = useMemo(() => {
+    if (kind === 'favorites') {
+      const byId = new Map(allTracks.map((t) => [t.id, t]));
+      const favs = favoriteTrackIds.flatMap((id) => byId.get(id) ?? []);
+      return {
+        name: 'Favoritas',
+        subtitle: 'Colección automática',
+        tracks: favs,
+        coverTrackId: favs.find((t) => coverIds.has(t.id))?.id ?? favs[0]?.id ?? null,
+      };
+    }
     if (kind === 'artist') {
       const found = groupTracksByArtist(allTracks, coverIds).find((g) => g.key === targetKey);
       return found
@@ -70,7 +85,7 @@ export default function CollectionDetailView({
           coverTrackId: found.coverTrackId,
         }
       : null;
-  }, [allTracks, coverIds, kind, targetKey]);
+  }, [allTracks, coverIds, favoriteTrackIds, kind, targetKey]);
 
   const { coverUrl, ambientColor } = useTrackArtwork(collection?.coverTrackId ?? null);
 
@@ -101,7 +116,7 @@ export default function CollectionDetailView({
       <div className="flex flex-col items-start gap-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <button
           type="button"
-          onClick={() => navigateTo('/library')}
+          onClick={goBack}
           className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
@@ -112,7 +127,7 @@ export default function CollectionDetailView({
     );
   }
 
-  const PlaceholderIcon = kind === 'artist' ? User : Disc3;
+  const PlaceholderIcon = kind === 'artist' ? User : kind === 'favorites' ? Heart : Disc3;
 
   return (
     <div className="scroll-area relative flex h-full flex-col pb-36">
@@ -125,7 +140,7 @@ export default function CollectionDetailView({
         <div className="mb-4 flex items-center">
           <button
             type="button"
-            onClick={() => navigateTo('/library')}
+            onClick={goBack}
             aria-label="Volver a biblioteca"
             className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
           >

@@ -59,6 +59,13 @@ export interface Playlist {
   createdAt: number;
 }
 
+// ─── Historial de reproducción ──────────────────────────────────────────────
+/** Entrada de «Escuchadas recientemente» (persistida en localStorage). */
+export interface RecentPlay {
+  trackId: string;
+  playedAt: number;
+}
+
 // ─── Player State ───────────────────────────────────────────────────────────
 /** Estado completo del reproductor gestionado por Zustand. */
 export interface PlayerState {
@@ -85,6 +92,11 @@ export interface PlayerState {
   history: string[];
   /** Nombre legible del contexto activo (ej. "Tu biblioteca" o nombre de playlist). */
   contextName: string | null;
+
+  // ── Favoritos e historial reciente (solo IDs) ──
+  favoriteTrackIds: string[];
+  /** Últimas 30 pistas reproducidas, la más reciente primero. */
+  recentPlays: RecentPlay[];
 
   // ── Modos y UI del reproductor ──
   shuffle: boolean;
@@ -123,6 +135,9 @@ export interface PlayerActions {
   setContextQueue: (trackIds: string[], startIndex?: number, contextName?: string) => Promise<void>;
   /** Limpia una pista eliminada de todas las colas, historial y reproducción activa. */
   removeTrackEverywhere: (trackId: string) => Promise<void>;
+
+  /** Añade o quita una pista de Favoritas. */
+  toggleFavorite: (trackId: string) => void;
 
   // ── Modos y UI del reproductor ──
   /** Alterna shuffle (baraja/restaura solo contextQueue). */

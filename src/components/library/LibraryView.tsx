@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Music2, Play, Shuffle } from 'lucide-react';
+import { Heart, Music2, Play, Shuffle } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import { getAllPlaylists, getAllTrackSummaries, getTrackIdsWithCover } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
@@ -17,6 +17,7 @@ import LibraryHeader, { type LibraryFilter } from './LibraryHeader';
 import PlaylistList from './PlaylistList';
 import PlaylistModal from './PlaylistModal';
 import StatusToast from './StatusToast';
+import CollectionDetailView from './CollectionDetailView';
 import TrackRow from './TrackRow';
 
 export default function LibraryView() {
@@ -27,12 +28,18 @@ export default function LibraryView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const { toast, showToast, dismissToast } = useStatusToast();
 
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
+  const favoriteTrackIds = usePlayerStore((s) => s.favoriteTrackIds);
+  const favoriteCount = useMemo(() => {
+    const ids = new Set(tracks.map((t) => t.id));
+    return favoriteTrackIds.filter((id) => ids.has(id)).length;
+  }, [tracks, favoriteTrackIds]);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +99,12 @@ export default function LibraryView() {
   };
 
   const showPlaylists = filter === 'all' || filter === 'playlists';
+
+  if (favoritesOpen) {
+    return (
+      <CollectionDetailView kind="favorites" routeKey="favorites" onBack={() => setFavoritesOpen(false)} />
+    );
+  }
   const showTracks = filter === 'all' || filter === 'tracks';
 
   return (
@@ -116,6 +129,26 @@ export default function LibraryView() {
               Importando {Math.min(progress.completed + 1, progress.total)} de {progress.total}
               {progress.currentFileName ? ` · ${progress.currentFileName}` : ''}
             </p>
+          </div>
+        )}
+
+        {showPlaylists && (
+          <div className="px-4 pb-2.5">
+            <button
+              type="button"
+              onClick={() => setFavoritesOpen(true)}
+              className="flex min-h-[64px] w-full items-center gap-3.5 rounded-xl border border-border-subtle bg-surface p-2.5 text-left transition-colors active:bg-surface-hover"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-elevated text-accent">
+                <Heart size={20} fill="currentColor" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-primary">Favoritas</p>
+                <p className="mt-0.5 truncate text-xs tabular-nums text-muted">
+                  Automática · {favoriteCount} {favoriteCount === 1 ? 'canción' : 'canciones'}
+                </p>
+              </div>
+            </button>
           </div>
         )}
 

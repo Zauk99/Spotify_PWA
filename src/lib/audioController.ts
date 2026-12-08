@@ -153,7 +153,26 @@ function createSafeObjectUrl(blob: Blob): string {
 
 // ─── Carga y reproducción ───────────────────────────────────────────────────
 
-export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<void> {
+/** Espera `loadedmetadata` (máx. 2 s) para poder posicionar currentTime en iOS. */
+function waitForMetadata(audioEl: HTMLAudioElement): Promise<void> {
+  if (audioEl.readyState >= 1) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      audioEl.removeEventListener('loadedmetadata', done);
+      resolve();
+    };
+    const timer = window.setTimeout(done, 2000);
+    audioEl.addEventListener('loadedmetadata', done);
+  });
+}
+
+/** `startAt`: segundo guardado a reanudar (se ignora si no es válido o ≥ duration - 2). */
+export async function loadTrack(
+  audioBlob: Blob,
+  meta: TrackMetadata,
+  startAt?: number,
+): Promise<void> {
   if (!isInitialized) {
     initAudioController();
   }
@@ -165,6 +184,14 @@ export async function loadTrack(audioBlob: Blob, meta: TrackMetadata): Promise<v
 
   resetPositionState();
   updateMediaSession(meta);
+
+  if (startAt !== undefined && Number.isFinite(startAt) && startAt > 0) {
+    await waitForMetadata(audioEl);
+    const total = audioEl.duration;
+    if (Number.isFinite(total) && startAt < total - 2) {
+      audioEl.currentTime = startAt;
+    }
+  }
 
   try {
     await audioEl.play();

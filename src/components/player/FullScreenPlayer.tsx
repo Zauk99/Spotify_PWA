@@ -1,11 +1,15 @@
 'use client';
 
-import { ChevronDown, ListMusic, Music2 } from 'lucide-react';
+import { ChevronDown, Heart, ListMusic, Music2 } from 'lucide-react';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 import PlayerControls from './PlayerControls';
 import SeekBar from './SeekBar';
+
+function currentTrackIdIn(ids: string[], id: string | null): boolean {
+  return id !== null && ids.includes(id);
+}
 
 export default function FullScreenPlayer() {
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
@@ -16,6 +20,8 @@ export default function FullScreenPlayer() {
   const isFullScreenOpen = usePlayerStore((s) => s.isFullScreenOpen);
   const setFullScreenOpen = usePlayerStore((s) => s.setFullScreenOpen);
   const setQueueOpen = usePlayerStore((s) => s.setQueueOpen);
+  const isFavorite = usePlayerStore((s) => currentTrackIdIn(s.favoriteTrackIds, s.currentTrackId));
+  const toggleFavorite = usePlayerStore((s) => s.toggleFavorite);
 
   const { coverUrl, ambientColor } = useTrackArtwork(currentTrackId);
   const visible = isFullScreenOpen && Boolean(currentTrackId);
@@ -96,13 +102,26 @@ export default function FullScreenPlayer() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className="min-w-0">
-            <h2 className="truncate text-xl font-bold tracking-tight text-primary">
-              {meta?.title ?? 'Cargando…'}
-            </h2>
-            <p className="truncate text-sm text-muted">
-              {meta ? `${meta.artist}${meta.album ? ` · ${meta.album}` : ''}` : ''}
-            </p>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-xl font-bold tracking-tight text-primary">
+                {meta?.title ?? 'Cargando…'}
+              </h2>
+              <p className="truncate text-sm text-muted">
+                {meta ? `${meta.artist}${meta.album ? ` · ${meta.album}` : ''}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => currentTrackId && toggleFavorite(currentTrackId)}
+              aria-label={isFavorite ? 'Quitar de Favoritas' : 'Añadir a Favoritas'}
+              aria-pressed={isFavorite}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface transition-transform active:scale-90 ${
+                isFavorite ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
           </div>
 
           <SeekBar />

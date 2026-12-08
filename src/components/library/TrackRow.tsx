@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type TouchEvent } from 'react';
-import { ListPlus, X } from 'lucide-react';
+import { Heart, ListPlus, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
@@ -37,6 +37,7 @@ function computeElasticOffset(rawDeltaX: number): number {
 export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRowProps) {
   const isActive = usePlayerStore((s) => s.currentTrackId === track.id);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
+  const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(track.id));
 
   const rowRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef(0);
@@ -168,6 +169,9 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
           </p>
           <p className="truncate text-xs text-muted">{track.artist}</p>
         </div>
+        {isFavorite && (
+          <Heart size={13} fill="currentColor" className="shrink-0 text-accent" aria-label="Favorita" />
+        )}
         <span className="shrink-0 text-xs tabular-nums text-muted">
           {formatDuration(track.duration)}
         </span>

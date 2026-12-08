@@ -8,7 +8,17 @@
 
 import { create } from 'zustand';
 import type { PlayerState, PlayerActions, TrackSummary, RepeatMode } from '@/types/music';
-import { getTrackRecord } from '@/lib/db';
+import { getAllTrackSummaries, getTrackRecord } from '@/lib/db';
+import {
+  MAX_RECENT,
+  clearSession,
+  loadFavorites,
+  loadRecent,
+  loadSession,
+  saveFavorites,
+  saveRecent,
+  saveSession,
+} from '@/lib/playerPersistence';
 
 // ─── Fisher-Yates Shuffle ───────────────────────────────────────────────────
 function fisherYatesShuffle<T>(array: T[]): T[] {
@@ -46,6 +56,8 @@ const initialState: PlayerState = {
   originalContextQueue: [],
   history: [],
   contextName: null,
+  favoriteTrackIds: [],
+  recentPlays: [],
   shuffle: false,
   repeatMode: 'off',
   isFullScreenOpen: false,
@@ -62,10 +74,33 @@ const initialState: PlayerState = {
 // Token incremental: descarta cargas obsoletas si el usuario cambia de pista rápido.
 let loadToken = 0;
 
+/** Segundo guardado pendiente de aplicar al primer Play tras restaurar sesión. */
+let pendingResume: { trackId: string; time: number } | null = null;
+
+interface ListsPatch {
+  favoriteTrackIds?: string[];
+  recentPlays?: PlayerState['recentPlays'];
+}
+
+/** Elimina un ID de favoritos e historial reciente (y persiste si cambió). */
+function purgeTrackFromLists(trackId: string, state: PlayerState): ListsPatch {
+  const patch: ListsPatch = {};
+  if (state.favoriteTrackIds.includes(trackId)) {
+    patch.favoriteTrackIds = state.favoriteTrackIds.filter((id) => id !== trackId);
+    saveFavorites(patch.favoriteTrackIds);
+  }
+  if (state.recentPlays.some((r) => r.trackId === trackId)) {
+    patch.recentPlays = state.recentPlays.filter((r) => r.trackId !== trackId);
+    saveRecent(patch.recentPlays);
+  }
+  return patch;
+}
+
 function stopAndClearCurrentTrack(
   set: (partial: Partial<PlayerState>) => void,
 ): void {
   loadToken++;
+  pendingResume = null;
   set({
     currentTrackId: null,
     currentTrackMeta: null,
@@ -93,6 +128,7 @@ async function skipMissingTrack(
   const nextHistory = state.history.filter((id) => id !== missingId);
 
   set({
+    ...purgeTrackFromLists(missingId, state),
     userQueue: nextUser,
     contextQueue: nextContext,
     originalContextQueue: nextOriginal,
@@ -169,12 +205,30 @@ async function loadAndPlayTrack(
     // Los Blobs quedan en variables locales; a Zustand solo llega el resumen.
     const { audioBlob, coverBlob, ...summary } = record;
     const summaryForStore: TrackSummary = summary;
-    set({ currentTrackMeta: summaryForStore, duration: summary.duration });
+
+    // Reanudación: solo si el Play procede de una sesión restaurada de esta misma pista.
+    let startAt: number | undefined;
+    if (pendingResume && pendingResume.trackId === trackId) {
+      const t = pendingResume.time;
+      if (Number.isFinite(t) && t > 0 && t < summary.duration - 2) startAt = t;
+    }
+    pendingResume = null;
+
+    const previous = get().recentPlays.filter((r) => r.trackId !== trackId);
+    const recentPlays = [{ trackId, playedAt: Date.now() }, ...previous].slice(0, MAX_RECENT);
+    saveRecent(recentPlays);
+
+    set({
+      currentTrackMeta: summaryForStore,
+      duration: summary.duration,
+      recentPlays,
+      ...(startAt !== undefined ? { currentTime: startAt } : {}),
+    });
 
     // Import dinámico para romper la dependencia circular store ↔ audioController
     const { loadTrack } = await import('@/lib/audioController');
     if (token !== loadToken) return;
-    await loadTrack(audioBlob, { ...summary, coverBlob });
+    await loadTrack(audioBlob, { ...summary, coverBlob }, startAt);
   } catch (err) {
     console.error('[usePlayerStore] No se pudo cargar la pista:', trackId, err);
     if (token === loadToken) set({ isPlaying: false });
@@ -307,7 +361,17 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     import('@/lib/audioController').then(({ seekTo }) => {
       seekTo(time);
     });
+    if (pendingResume) pendingResume = { ...pendingResume, time };
     set({ currentTime: time });
+  },
+
+  toggleFavorite(trackId: string) {
+    const { favoriteTrackIds } = get();
+    const next = favoriteTrackIds.includes(trackId)
+      ? favoriteTrackIds.filter((id) => id !== trackId)
+      : [trackId, ...favoriteTrackIds];
+    saveFavorites(next);
+    set({ favoriteTrackIds: next });
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -401,6 +465,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     const nextHistory = history.filter((id) => id !== trackId);
 
     set({
+      ...purgeTrackFromLists(trackId, get()),
       userQueue: nextUserQueue,
       contextQueue: nextContextQueue,
       originalContextQueue: nextOriginalContext,
@@ -504,3 +569,109 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     set({ isPlaying: playing });
   },
 }));
+
+// ─── Persistencia de sesión y restauración (solo cliente) ───────────────────
+const SESSION_THROTTLE_MS = 3000;
+let lastSaveAt = 0;
+let saveTimer: number | null = null;
+
+function flushSession(): void {
+  if (saveTimer !== null) {
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  const s = usePlayerStore.getState();
+  if (!s.currentTrackId) {
+    clearSession();
+    return;
+  }
+  // Si aún hay un segundo pendiente sin reproducir, ese es el valor vigente.
+  const time = pendingResume?.trackId === s.currentTrackId ? pendingResume.time : s.currentTime;
+  lastSaveAt = Date.now();
+  saveSession({
+    currentTrackId: s.currentTrackId,
+    currentTime: time,
+    contextQueue: s.contextQueue,
+    userQueue: s.userQueue,
+    originalContextQueue: s.originalContextQueue,
+    shuffle: s.shuffle,
+    repeatMode: s.repeatMode,
+    contextName: s.contextName,
+  });
+}
+
+function startSessionPersistence(): void {
+  usePlayerStore.subscribe((state, prev) => {
+    const structural =
+      state.currentTrackId !== prev.currentTrackId ||
+      state.userQueue !== prev.userQueue ||
+      state.contextQueue !== prev.contextQueue ||
+      state.originalContextQueue !== prev.originalContextQueue ||
+      state.shuffle !== prev.shuffle ||
+      state.repeatMode !== prev.repeatMode;
+    if (structural) {
+      flushSession();
+      return;
+    }
+    if (state.currentTime !== prev.currentTime && saveTimer === null) {
+      const wait = SESSION_THROTTLE_MS - (Date.now() - lastSaveAt);
+      if (wait <= 0) flushSession();
+      else saveTimer = window.setTimeout(flushSession, wait);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSession();
+  });
+  window.addEventListener('pagehide', flushSession);
+}
+
+/** Hidrata favoritos, historial reciente y sesión validando contra IndexedDB. Nunca llama a play(). */
+async function hydrateFromStorage(): Promise<void> {
+  const favorites = loadFavorites();
+  const recent = loadRecent();
+  const session = loadSession();
+
+  let valid: Set<string> | null = null;
+  try {
+    valid = new Set((await getAllTrackSummaries()).map((t) => t.id));
+  } catch (err) {
+    console.error('[usePlayerStore] No se pudo validar la sesión guardada:', err);
+  }
+
+  const favoriteTrackIds = valid ? favorites.filter((id) => valid.has(id)) : favorites;
+  const recentPlays = valid ? recent.filter((r) => valid.has(r.trackId)) : recent;
+  if (favoriteTrackIds.length !== favorites.length) saveFavorites(favoriteTrackIds);
+  if (recentPlays.length !== recent.length) saveRecent(recentPlays);
+  usePlayerStore.setState({ favoriteTrackIds, recentPlays });
+
+  const state = usePlayerStore.getState();
+  if (valid && session && !state.currentTrackId && valid.has(session.currentTrackId)) {
+    const summaries = await getAllTrackSummaries().catch(() => null);
+    const meta = summaries?.find((t) => t.id === session.currentTrackId) ?? null;
+    if (meta && !usePlayerStore.getState().currentTrackId) {
+      const keep = (ids: string[]) => ids.filter((id) => valid.has(id));
+      pendingResume = { trackId: meta.id, time: session.currentTime };
+      usePlayerStore.setState({
+        currentTrackId: meta.id,
+        currentTrackMeta: meta,
+        currentTime: session.currentTime,
+        duration: meta.duration,
+        contextQueue: keep(session.contextQueue),
+        userQueue: keep(session.userQueue),
+        originalContextQueue: keep(session.originalContextQueue),
+        contextName: session.contextName ?? null,
+        shuffle: session.shuffle,
+        repeatMode: session.repeatMode,
+        isPlaying: false,
+      });
+    }
+  } else if (session && valid) {
+    clearSession();
+  }
+
+  startSessionPersistence();
+}
+
+if (typeof window !== 'undefined') {
+  void hydrateFromStorage();
+}
