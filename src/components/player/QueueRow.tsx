@@ -35,7 +35,7 @@ export default function QueueRow({
         onClick={onPlay}
         className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-1.5 text-left active:opacity-75"
       >
-        <TrackCover trackId={trackId} className="h-10 w-10" />
+        <TrackCover trackId={trackId} className="h-10 w-10 rounded-lg border border-border-subtle" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-primary">
             {track?.title ?? 'Cargando…'}

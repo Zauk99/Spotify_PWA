@@ -2,15 +2,16 @@
 
 /* ─── Sistema de 6 temas semánticos (oscuros, tintados y claros) ─── */
 :root,
-[data-theme="spotify"] {
-  --bg-base: #121212;
-  --bg-surface: #181818;
-  --bg-surface-active: #242424;
-  --bg-elevated: #282828;
-  --text-primary: #ffffff;
-  --text-secondary: #b3b3b3;
-  --accent: #1db954;
-  --accent-foreground: #000000;
+[data-theme="kova"] {
+  --bg-base: #0B0A0F;
+  --bg-surface: #14121B;
+  --bg-surface-hover: #1B1824;
+  --bg-surface-active: #1B1824;
+  --bg-elevated: #1E1B29;
+  --accent: #A78BFA;
+  --accent-foreground: #0B0A0F;
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
   --border-subtle: rgba(255, 255, 255, 0.08);
   color-scheme: dark;
 }
@@ -18,6 +19,7 @@
 [data-theme="navy"] {
   --bg-base: #0f172a;
   --bg-surface: #1e293b;
+  --bg-surface-hover: #293548;
   --bg-surface-active: #293548;
   --bg-elevated: #334155;
   --text-primary: #f8fafc;
@@ -31,6 +33,7 @@
 [data-theme="forest"] {
   --bg-base: #0d1f1a;
   --bg-surface: #152e27;
+  --bg-surface-hover: #1e3f36;
   --bg-surface-active: #1e3f36;
   --bg-elevated: #254e43;
   --text-primary: #f0fdf4;
@@ -44,6 +47,7 @@
 [data-theme="burgundy"] {
   --bg-base: #230f17;
   --bg-surface: #331722;
+  --bg-surface-hover: #431e2d;
   --bg-surface-active: #431e2d;
   --bg-elevated: #522638;
   --text-primary: #fff1f2;
@@ -57,6 +61,7 @@
 [data-theme="light"] {
   --bg-base: #f4f4f5;
   --bg-surface: #ffffff;
+  --bg-surface-hover: #e4e4e7;
   --bg-surface-active: #e4e4e7;
   --bg-elevated: #ffffff;
   --text-primary: #18181b;
@@ -70,6 +75,7 @@
 [data-theme="warm"] {
   --bg-base: #f3ece1;
   --bg-surface: #faf6f0;
+  --bg-surface-hover: #e8dec8;
   --bg-surface-active: #e8dec8;
   --bg-elevated: #fffdf9;
   --text-primary: #261f1b;
@@ -83,8 +89,8 @@
 @theme inline {
   --color-base: var(--bg-base);
   --color-surface: var(--bg-surface);
-  --color-surface-hover: var(--bg-surface-active);
-  --color-surface-active: var(--bg-surface-active);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-surface-active: var(--bg-surface-hover);
   --color-elevated: var(--bg-elevated);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);

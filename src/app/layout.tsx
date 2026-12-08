@@ -20,11 +20,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Spotify Local",
+  title: "Kova",
   description: "Reproductor de música local sin conexión",
   manifest: "/manifest.json",
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon.svg", type: "image/svg+xml" },
     ],
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Spotify Local",
+    title: "Kova",
     statusBarStyle: "black-translucent",
   },
 };
@@ -44,7 +45,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#121212",
+  themeColor: "#0B0A0F",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

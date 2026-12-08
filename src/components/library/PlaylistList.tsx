@@ -26,9 +26,9 @@ export default function PlaylistList({
       <button
         type="button"
         onClick={onCreateClick}
-        className="mb-2 flex min-h-[56px] w-full items-center gap-3 rounded-md border border-border-subtle bg-surface px-3 py-2 text-left transition-colors active:bg-surface-hover"
+        className="mb-2.5 flex min-h-[56px] w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-left transition-colors active:bg-surface-hover"
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-border-subtle bg-elevated text-primary">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-elevated text-primary">
           <Plus size={22} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
@@ -53,9 +53,9 @@ export default function PlaylistList({
                   className="flex min-h-[60px] items-center gap-3 py-2 active:bg-surface-hover"
                 >
                   {coverTrackId ? (
-                    <TrackCover trackId={coverTrackId} className="h-12 w-12" />
+                    <TrackCover trackId={coverTrackId} className="h-12 w-12 rounded-xl border border-border-subtle" />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-elevated text-muted">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-elevated text-muted">
                       <ListMusic size={22} aria-hidden="true" />
                     </div>
                   )}
@@ -71,8 +71,8 @@ export default function PlaylistList({
                         />
                       )}
                     </div>
-                    <p className="truncate text-xs text-muted">
-                      {isSmart ? 'Auto' : 'Playlist'} • {resolved.length}{' '}
+                    <p className="truncate text-xs tabular-nums text-muted">
+                      {isSmart ? 'Auto' : 'Playlist'} · {resolved.length}{' '}
                       {resolved.length === 1 ? 'canción' : 'canciones'}
                     </p>
                   </div>
@@ -89,9 +89,9 @@ export default function PlaylistList({
                         );
                       }}
                       aria-label={`Reproducir ${pl.name}`}
-                      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-accent active:scale-90"
+                      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-accent active:scale-90"
                     >
-                      <Play size={20} fill="currentColor" aria-hidden="true" />
+                      <Play size={19} fill="currentColor" aria-hidden="true" />
                     </button>
                   )}
                 </Link>

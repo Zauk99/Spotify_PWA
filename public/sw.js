@@ -1,9 +1,9 @@
-// ─── Spotify Local PWA — Service Worker Offline (App Shell + Static Assets) ──
+// ─── Kova — Service Worker Offline (App Shell + Static Assets) ───────────────
 // • Cachea el App Shell, rutas principales, iconos y assets /_next/static/.
 // • Ignora peticiones blob:, data:, Range de audio, HMR y llamadas externas.
 // • No toca jamás IndexedDB (las pistas MP3 viven íntegramente en cliente).
 
-const CACHE_NAME = 'spotify-local-shell-v15';
+const CACHE_NAME = 'kova-shell-v16';
 
 const APP_SHELL = [
   '/',

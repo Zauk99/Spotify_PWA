@@ -88,8 +88,8 @@ export default function SearchView() {
   return (
     <div className="relative flex h-full flex-col">
       <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <h1 className="mb-3 text-2xl font-bold text-primary">Buscar</h1>
-        <div className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface pl-3 text-primary">
+        <h1 className="mb-3 text-2xl font-bold tracking-tight text-primary">Buscar</h1>
+        <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface pl-3 text-primary">
           <Search size={20} className="shrink-0 text-muted" aria-hidden="true" />
           {/* text-base (16px) evita el zoom automático de iOS Safari al enfocar */}
           <input
@@ -126,7 +126,7 @@ export default function SearchView() {
             Todavía no hay canciones. Importa tus MP3 desde Inicio o Biblioteca.
           </p>
         ) : trimmed === '' ? (
-          <p className="px-6 py-12 text-center text-sm text-muted">
+          <p className="px-6 py-12 text-center text-sm tabular-nums text-muted">
             Busca entre tus {tracks.length} canciones locales por título, artista o álbum.
           </p>
         ) : matches.length === 0 ? (
@@ -138,7 +138,7 @@ export default function SearchView() {
           </div>
         ) : (
           <>
-            <p className="px-4 pb-2 text-xs text-muted">
+            <p className="px-4 pb-2 pt-2 text-xs tabular-nums text-muted">
               {matches.length > MAX_RESULTS
                 ? `Mostrando ${MAX_RESULTS} de ${matches.length} resultados`
                 : `${matches.length} ${matches.length === 1 ? 'resultado' : 'resultados'}`}

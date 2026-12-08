@@ -25,9 +25,9 @@ export default function AlbumList({ albums }: AlbumListProps) {
           <Link
             key={album.key}
             href={`/library/album/${encodeRouteKey(album.key)}`}
-            className="flex flex-col rounded-md border border-border-subtle bg-surface p-3 transition-colors active:bg-surface-hover"
+            className="flex flex-col rounded-2xl border border-border-subtle bg-surface p-3 transition-colors active:bg-surface-hover"
           >
-            <div className="mb-2.5 aspect-square w-full overflow-hidden rounded bg-elevated">
+            <div className="mb-2.5 aspect-square w-full overflow-hidden rounded-xl border border-border-subtle bg-elevated">
               {album.coverTrackId ? (
                 <TrackCover
                   trackId={album.coverTrackId}
@@ -41,8 +41,8 @@ export default function AlbumList({ albums }: AlbumListProps) {
             </div>
 
             <p className="truncate text-sm font-semibold text-primary">{album.name}</p>
-            <p className="mt-0.5 truncate text-xs text-muted">
-              {album.primaryArtist} • {album.tracks.length}{' '}
+            <p className="mt-0.5 truncate text-xs tabular-nums text-muted">
+              {album.primaryArtist} · {album.tracks.length}{' '}
               {album.tracks.length === 1 ? 'canción' : 'canciones'}
             </p>
           </Link>

@@ -81,8 +81,8 @@ export default function FullScreenPlayer() {
 
         <div className="my-4 flex flex-1 items-center justify-center">
           <div
-            className="aspect-square w-full max-w-[310px] overflow-hidden rounded-lg bg-elevated shadow-2xl transition-transform duration-300"
-            style={{ transform: isPlaying ? 'scale(1)' : 'scale(0.95)' }}
+            className="aspect-square w-full max-w-[310px] overflow-hidden rounded-2xl border border-border-subtle bg-elevated transition-transform duration-300"
+            style={{ transform: isPlaying ? 'scale(1)' : 'scale(0.96)' }}
           >
             {coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -97,7 +97,7 @@ export default function FullScreenPlayer() {
 
         <div className="flex flex-col gap-4">
           <div className="min-w-0">
-            <h2 className="truncate text-xl font-bold text-primary">
+            <h2 className="truncate text-xl font-bold tracking-tight text-primary">
               {meta?.title ?? 'Cargando…'}
             </h2>
             <p className="truncate text-sm text-muted">
@@ -112,9 +112,9 @@ export default function FullScreenPlayer() {
             <button
               type="button"
               onClick={() => setQueueOpen(true)}
-              className="flex min-h-[44px] items-center gap-2 px-2 text-xs font-medium text-muted active:text-primary"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3.5 text-xs font-medium tabular-nums text-muted active:bg-surface-hover active:text-primary"
             >
-              <ListMusic size={18} aria-hidden="true" />
+              <ListMusic size={17} aria-hidden="true" />
               <span>Cola{userQueueCount > 0 ? ` (${userQueueCount})` : ''}</span>
             </button>
           </div>

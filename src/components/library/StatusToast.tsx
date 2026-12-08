@@ -17,7 +17,7 @@ export default function StatusToast({ message }: StatusToastProps) {
       }}
     >
       {message && (
-        <span className="max-w-full truncate rounded-full border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium text-primary shadow-lg">
+        <span className="max-w-full truncate rounded-xl border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium tabular-nums text-primary">
           {message}
         </span>
       )}

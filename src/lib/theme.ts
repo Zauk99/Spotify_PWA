@@ -1,5 +1,5 @@
 export type ThemeId =
-  | 'spotify'
+  | 'kova'
   | 'navy'
   | 'forest'
   | 'burgundy'
@@ -22,23 +22,23 @@ export interface ThemeDefinition {
   borderSubtle: string;
 }
 
-export const THEME_STORAGE_KEY = 'spotify-local-theme';
+export const THEME_STORAGE_KEY = 'kova-theme';
 
 export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
-    id: 'spotify',
-    name: 'Spotify Clásico',
-    subtitle: 'Oscuro original con acento verde',
+    id: 'kova',
+    name: 'Lavanda y Carbón',
+    subtitle: 'Carbón arquitectónico con acento lavanda',
     scheme: 'dark',
-    base: '#121212',
-    surface: '#181818',
-    active: '#242424',
-    elevated: '#282828',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#B3B3B3',
-    accent: '#1DB954',
-    accentForeground: '#000000',
-    borderSubtle: 'rgba(255,255,255,0.08)',
+    base: '#0B0A0F',
+    surface: '#14121B',
+    active: '#1B1824',
+    elevated: '#1E1B29',
+    textPrimary: '#F4F4F5',
+    textSecondary: '#A1A1AA',
+    accent: '#A78BFA',
+    accentForeground: '#0B0A0F',
+    borderSubtle: 'rgba(255, 255, 255, 0.08)',
   },
   {
     id: 'navy',
@@ -122,12 +122,16 @@ export function isValidTheme(value: string | null): value is ThemeId {
 }
 
 export function getStoredTheme(): ThemeId {
-  if (typeof window === 'undefined') return 'spotify';
+  if (typeof window === 'undefined') return 'kova';
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return isValidTheme(raw) ? raw : 'spotify';
+    if (isValidTheme(raw)) return raw;
+    if (raw !== null) {
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'kova');
+    }
+    return 'kova';
   } catch {
-    return 'spotify';
+    return 'kova';
   }
 }
 
@@ -156,4 +160,4 @@ export function applyTheme(themeId: ThemeId): void {
 }
 
 /** Script inline síncrono para evitar parpadeo de fondo y barra de estado al arrancar. */
-export const THEME_INIT_SCRIPT = `(function(){try{var m={spotify:["#121212","dark"],navy:["#0F172A","dark"],forest:["#0D1F1A","dark"],burgundy:["#230F17","dark"],light:["#F4F4F5","light"],warm:["#F3ECE1","light"]};var s=localStorage.getItem("${THEME_STORAGE_KEY}");var t=s&&m[s]?s:"spotify";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=m[t][1];var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++)metas[i].setAttribute("content",m[t][0]);}catch(e){document.documentElement.dataset.theme="spotify";}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var m={kova:["#0B0A0F","dark"],navy:["#0F172A","dark"],forest:["#0D1F1A","dark"],burgundy:["#230F17","dark"],light:["#F4F4F5","light"],warm:["#F3ECE1","light"]};var s=localStorage.getItem("${THEME_STORAGE_KEY}");var t=s&&m[s]?s:"kova";if(s&&!m[s])localStorage.setItem("${THEME_STORAGE_KEY}","kova");document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=m[t][1];var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++)metas[i].setAttribute("content",m[t][0]);}catch(e){document.documentElement.dataset.theme="kova";}})();`;

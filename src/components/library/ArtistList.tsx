@@ -30,10 +30,10 @@ export default function ArtistList({ artists }: ArtistListProps) {
               {artist.coverTrackId ? (
                 <TrackCover
                   trackId={artist.coverTrackId}
-                  className="h-12 w-12 rounded-full"
+                  className="h-12 w-12 rounded-2xl border border-border-subtle"
                 />
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-elevated text-muted">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-elevated text-muted">
                   <User size={22} aria-hidden="true" />
                 </div>
               )}
@@ -42,8 +42,8 @@ export default function ArtistList({ artists }: ArtistListProps) {
                 <p className="truncate text-sm font-semibold text-primary">
                   {artist.name}
                 </p>
-                <p className="truncate text-xs text-muted">
-                  Artista • {artist.tracks.length}{' '}
+                <p className="truncate text-xs tabular-nums text-muted">
+                  Artista · {artist.tracks.length}{' '}
                   {artist.tracks.length === 1 ? 'canción' : 'canciones'}
                 </p>
               </div>

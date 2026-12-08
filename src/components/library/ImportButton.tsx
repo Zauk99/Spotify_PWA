@@ -71,10 +71,10 @@ export default function ImportButton({
       aria-label={variant === 'icon' ? label : undefined}
       className={
         variant === 'primary'
-          ? `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 ${
+          ? `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-subtle bg-accent px-5 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 ${
               importing ? 'pointer-events-none opacity-60' : ''
             }`
-          : `flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-primary transition-transform active:scale-90 active:bg-surface-hover ${
+          : `flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-primary transition-transform active:scale-95 active:bg-surface-hover ${
               importing ? 'pointer-events-none opacity-60' : ''
             }`
       }

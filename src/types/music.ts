@@ -1,4 +1,4 @@
-// ─── Spotify Local PWA — Contratos de Datos (Type-Driven) ───────────────────
+// ─── Kova — Contratos de Datos (Type-Driven) ─────────────────────────────────
 // Todas las interfaces son el contrato único entre IndexedDB, Zustand y la UI.
 // NO usar `any`. NO duplicar Blobs fuera de IndexedDB.
 

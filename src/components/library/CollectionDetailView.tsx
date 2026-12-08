@@ -135,11 +135,7 @@ export default function CollectionDetailView({
         </div>
 
         <div className="flex items-end gap-4">
-          <div
-            className={`flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden border border-border-subtle bg-elevated shadow-xl ${
-              kind === 'artist' ? 'rounded-full' : 'rounded-md'
-            }`}
-          >
+          <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border-subtle bg-elevated">
             {coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={coverUrl} alt={collection.name} className="h-full w-full object-cover" />
@@ -150,10 +146,10 @@ export default function CollectionDetailView({
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-muted">{collection.subtitle}</p>
-            <h1 className="mt-0.5 truncate text-2xl font-bold text-primary">
+            <h1 className="mt-0.5 truncate text-2xl font-bold tracking-tight text-primary">
               {collection.name}
             </h1>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs tabular-nums text-muted">
               {collection.tracks.length}{' '}
               {collection.tracks.length === 1 ? 'canción' : 'canciones'}
             </p>
@@ -164,7 +160,7 @@ export default function CollectionDetailView({
           <button
             type="button"
             onClick={handleShufflePlay}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold active:scale-95 ${
               shuffle ? 'text-accent' : 'text-primary'
             }`}
           >
@@ -175,7 +171,7 @@ export default function CollectionDetailView({
             type="button"
             onClick={() => handlePlay(0)}
             aria-label={`Reproducir ${collection.name}`}
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-accent text-accent-foreground active:scale-90"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-2xl border border-border-subtle bg-accent text-accent-foreground active:scale-95"
           >
             <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
           </button>

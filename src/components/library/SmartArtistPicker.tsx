@@ -55,7 +55,7 @@ export default function SmartArtistPicker({
         Selecciona el artista
       </label>
 
-      <div className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface px-3">
+      <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3">
         <Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
         <input
           id="smart-artist-q"
@@ -67,7 +67,7 @@ export default function SmartArtistPicker({
         />
       </div>
 
-      <div className="scroll-area max-h-40 rounded-md border border-border-subtle bg-surface p-1">
+      <div className="scroll-area max-h-40 rounded-xl border border-border-subtle bg-surface p-1">
         {artists.length === 0 ? (
           <p className="px-3 py-4 text-center text-xs text-muted">
             Importa canciones MP3 primero para detectar artistas.
@@ -85,14 +85,14 @@ export default function SmartArtistPicker({
                   <button
                     type="button"
                     onClick={() => onSelectArtist({ key: artist.key, name: artist.name })}
-                    className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left text-sm transition-colors ${
+                    className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${
                       selected
                         ? 'bg-accent/15 font-semibold text-accent'
                         : 'text-primary active:bg-surface-hover'
                     }`}
                   >
                     <span className="truncate">{artist.name}</span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                    <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted">
                       {artist.tracks.length}{' '}
                       {artist.tracks.length === 1 ? 'canción' : 'canciones'}
                       {selected && <Check size={15} className="text-accent" aria-hidden="true" />}

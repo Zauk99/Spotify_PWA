@@ -11,9 +11,9 @@ function MiniProgress() {
   const ratio = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
 
   return (
-    <div className="absolute inset-x-2 bottom-0 h-[2px] overflow-hidden rounded-full bg-primary/20">
+    <div className="absolute inset-x-0 bottom-0 h-[2px] bg-primary/10">
       <div
-        className="h-full origin-left bg-primary"
+        className="h-full origin-left bg-accent"
         style={{ transform: `scaleX(${ratio})` }}
       />
     </div>
@@ -42,9 +42,9 @@ export default function MiniPlayer() {
           setFullScreenOpen(true);
         }
       }}
-      className="relative mx-2 mb-1 flex h-14 shrink-0 cursor-pointer items-center gap-3 rounded-md border border-border-subtle bg-surface pl-2 pr-1"
+      className="relative mx-2.5 mb-1.5 flex h-[58px] shrink-0 cursor-pointer items-center gap-3 overflow-hidden rounded-xl border border-border-subtle bg-surface pl-2.5 pr-1.5"
     >
-      <TrackCover trackId={currentTrackId} className="h-10 w-10" />
+      <TrackCover trackId={currentTrackId} className="h-10 w-10 rounded-lg border border-border-subtle" />
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-primary">

@@ -131,7 +131,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
 
   return (
     <div className="relative overflow-hidden select-none">
-      {/* Fondo verde Spotify revelado al deslizar hacia la derecha */}
+      {/* Fondo de acento revelado al deslizar hacia la derecha (Swipe to Queue) */}
       <div
         aria-hidden="true"
         className="absolute inset-0 flex items-center bg-accent pl-5 text-accent-foreground"
@@ -161,7 +161,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove }: TrackRow
         onTouchCancel={() => finishSwipe(false)}
         className="relative flex min-h-[60px] w-full items-center gap-3 bg-base px-4 py-2 active:bg-surface-hover"
       >
-        <TrackCover trackId={track.id} className="h-12 w-12" />
+        <TrackCover trackId={track.id} className="h-11 w-11 rounded-lg border border-border-subtle" />
         <div className="min-w-0 flex-1">
           <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-primary'}`}>
             {track.title}

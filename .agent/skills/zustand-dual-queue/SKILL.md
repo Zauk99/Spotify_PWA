@@ -1,6 +1,6 @@
 ---
 name: zustand-dual-queue
-description: Diseña y audita la arquitectura de datos en IndexedDB y el motor de estado global con Zustand para un reproductor de musica local estilo Spotify en Next.js y TypeScript. Usala siempre que crees o modifiques interfaces de canciones y playlists, operaciones CRUD en IndexedDB o la logica de la doble cola de reproduccion (userQueue, contextQueue, shuffle y repeat).
+description: Diseña y audita la arquitectura de datos en IndexedDB y el motor de estado global con Zustand para el reproductor de musica local Kova en Next.js y TypeScript. Usala siempre que crees o modifiques interfaces de canciones y playlists, operaciones CRUD en IndexedDB o la logica de la doble cola de reproduccion (userQueue, contextQueue, shuffle y repeat).
 ---
 # Zustand Dual Queue
 
@@ -32,7 +32,7 @@ Configura dos almacenes (`Object Stores`) independientes usando la libreria `idb
 
 ### 3. Implementar el motor de Doble Cola en Zustand
 
-Estructura el store (`usePlayerStore`) separando la cola prioritaria manual del contexto de reproduccion activo, replicando el comportamiento exacto de Spotify.
+Estructura el store (`usePlayerStore`) separando la cola prioritaria manual del contexto de reproduccion activo con prioridad FIFO estricta.
 
 - `currentTrackId: string | null`: referencia a la cancion activa.
 - `userQueue: string[]`: cola prioritaria FIFO para canciones añadidas manualmente mediante "Añadir a la cola".

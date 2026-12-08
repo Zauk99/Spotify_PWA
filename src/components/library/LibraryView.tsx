@@ -111,7 +111,7 @@ export default function LibraryView() {
 
       <div className="scroll-area min-h-0 flex-1 pb-36 pt-1">
         {progress && progress.total > 0 && (
-          <div className="mx-4 mb-2 rounded-md bg-surface px-3 py-2 text-xs text-muted">
+          <div className="mx-4 mb-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs tabular-nums text-muted">
             <p className="truncate">
               Importando {Math.min(progress.completed + 1, progress.total)} de {progress.total}
               {progress.currentFileName ? ` · ${progress.currentFileName}` : ''}
@@ -133,27 +133,27 @@ export default function LibraryView() {
         {filter === 'albums' && <AlbumList albums={albums} />}
 
         {showTracks && tracks.length > 0 && (
-          <div className="flex items-center justify-between px-4 pb-2 pt-1">
+          <div className="flex items-center justify-between px-4 pb-2.5 pt-1">
             <p className="text-xs text-muted">Desliza a la derecha para encolar</p>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={toggleShuffle}
                 aria-label={shuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
                 aria-pressed={shuffle}
-                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full active:scale-90 ${
+                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border-subtle bg-surface transition-transform active:scale-95 ${
                   shuffle ? 'text-accent' : 'text-muted'
                 }`}
               >
-                <Shuffle size={20} aria-hidden="true" />
+                <Shuffle size={18} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={handlePlayAll}
                 aria-label="Reproducir biblioteca"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-accent text-accent-foreground active:scale-90"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border-subtle bg-accent text-accent-foreground transition-transform active:scale-95"
               >
-                <Play size={22} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
+                <Play size={20} fill="currentColor" className="translate-x-[1px]" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -161,8 +161,8 @@ export default function LibraryView() {
 
         {showTracks && !loading && tracks.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-muted">
-              <Music2 size={32} aria-hidden="true" />
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-muted">
+              <Music2 size={30} aria-hidden="true" />
             </div>
             <h2 className="text-lg font-semibold text-primary">Tu biblioteca está vacía</h2>
             <p className="mt-1 mb-6 max-w-xs text-sm text-muted">

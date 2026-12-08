@@ -40,7 +40,7 @@ export default function TrackCover({ trackId, className = "" }: TrackCoverProps)
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded bg-elevated ${className}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-elevated ${className}`}
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element

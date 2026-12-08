@@ -105,7 +105,7 @@ export default function QueueSheet() {
                 Sonando ahora
               </p>
               <div className="flex items-center gap-3 py-1">
-                <TrackCover trackId={currentTrackId} className="h-11 w-11" />
+                <TrackCover trackId={currentTrackId} className="h-11 w-11 rounded-lg border border-border-subtle" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-accent">
                     {currentTrackMeta?.title ?? 'Cargando…'}
@@ -118,8 +118,8 @@ export default function QueueSheet() {
 
           <div className="mb-5">
             <div className="mb-1 flex items-center justify-between">
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                Siguiente en la cola
+              <p className="text-xs font-semibold tracking-wide tabular-nums text-muted uppercase">
+                Siguiente en la cola{userQueue.length > 0 ? ` (${userQueue.length})` : ''}
               </p>
               {userQueue.length > 0 && (
                 <button

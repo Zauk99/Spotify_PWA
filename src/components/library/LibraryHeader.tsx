@@ -48,21 +48,21 @@ export default function LibraryHeader({
     <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold text-primary">Tu biblioteca</h1>
-          <p className="text-xs text-muted">
+          <h1 className="truncate text-2xl font-bold tracking-tight text-primary">Tu biblioteca</h1>
+          <p className="text-xs tabular-nums text-muted">
             {loading
               ? 'Cargando…'
               : `${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'} · ${trackCount} ${trackCount === 1 ? 'canción' : 'canciones'}`}
           </p>
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onCreatePlaylist}
             aria-label="Nueva playlist"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-primary active:scale-90 active:bg-surface-hover"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-primary active:scale-95 active:bg-surface-hover"
           >
-            <FolderPlus size={22} aria-hidden="true" />
+            <FolderPlus size={21} aria-hidden="true" />
           </button>
           <ImportButton
             variant="icon"
@@ -75,23 +75,23 @@ export default function LibraryHeader({
             type="button"
             onClick={onOpenSettings}
             aria-label="Abrir ajustes y temas"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-primary transition-transform active:scale-90 active:bg-surface-hover"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-primary transition-transform active:scale-95 active:bg-surface-hover"
           >
-            <Settings size={21} aria-hidden="true" />
+            <Settings size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {FILTERS.map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => onFilterChange(key)}
-            className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-[36px] shrink-0 rounded-xl border border-border-subtle px-3.5 text-xs font-semibold transition-colors ${
               filter === key
                 ? 'bg-accent text-accent-foreground'
-                : 'border border-border-subtle bg-surface text-primary'
+                : 'bg-surface text-primary active:bg-surface-hover'
             }`}
           >
             {label}

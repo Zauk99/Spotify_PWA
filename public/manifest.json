@@ -1,13 +1,13 @@
 {
-  "name": "Spotify Local",
-  "short_name": "Spotify Local",
+  "name": "Kova",
+  "short_name": "Kova",
   "description": "Reproductor de música local sin conexión",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#0B0A0F",
+  "theme_color": "#0B0A0F",
   "icons": [
     {
       "src": "/icons/icon-192.png",

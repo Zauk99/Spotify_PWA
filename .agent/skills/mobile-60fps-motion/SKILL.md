@@ -28,7 +28,7 @@ Para evitar que el procesador del telefono recalcule el diseño de la pagina (La
 Cada fila `TrackRow` debe permitir deslizar el dedo horizontalmente hacia la derecha para encolar la cancion en `userQueue`:
 
 1. Detecta `onTouchStart`, `onTouchMove` y `onTouchEnd` diferenciando el desplazamiento horizontal (`deltaX`) del scroll vertical (`deltaY`). Si `Math.abs(deltaY) > Math.abs(deltaX)`, cancela el gesto horizontal para no bloquear el scroll de la lista.
-2. Aplica `transform: translate3d(${deltaX}px, 0, 0)` con resistencia elastica hasta un tope maximo de `72px`, revelando debajo un fondo `#1DB954` con el icono de añadir a la cola.
+2. Aplica `transform: translate3d(${deltaX}px, 0, 0)` con resistencia elastica hasta un tope maximo de `72px`, revelando debajo un fondo `var(--accent)` (`#A78BFA` en el tema por defecto) con el icono de añadir a la cola.
 3. Si al soltar el dedo `deltaX >= 56px`, dispara `addToQueue(track.id)` y devuelve la fila a `0px` con una curva suave (`cubic-bezier(0.22, 1, 0.36, 1)`).
 
 ### 3. Transicion MiniPlayer a FullScreenPlayer (Bottom Sheet)
@@ -48,5 +48,5 @@ Configura en `globals.css` las reglas necesarias para que los gestos tactiles no
 ## Errores comunes a evitar
 
 - Animar `height`, `max-height`, `top`, `bottom` o `margin`: provoca caidas de fotogramas severas en iOS al abrir el reproductor. Usa siempre `transform: translate3d()`.
-- Usar `backdrop-filter: blur()` dentro de elementos que se estan moviendo en cada fotograma: calcular el desenfoque en movimiento satura la GPU movil. Aplica `backdrop-blur` solo en barras estaticas (`BottomNav`) y usa fondos solidos (`#121212` o `#181818`) en los paneles deslizables.
+- Usar `backdrop-filter: blur()` dentro de elementos que se estan moviendo en cada fotograma: calcular el desenfoque en movimiento satura la GPU movil. Aplica `backdrop-blur` solo en barras estaticas (`BottomNav`) y usa fondos solidos (`var(--bg-base)` o `var(--bg-surface)`) en los paneles deslizables.
 - Renderizar mas de 150 nodos complejos con imagenes Blob en el DOM simultaneamente sin virtualizacion o carga perezosa (`loading="lazy"`).

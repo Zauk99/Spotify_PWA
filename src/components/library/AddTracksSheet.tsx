@@ -120,7 +120,7 @@ export default function AddTracksSheet({
           </div>
 
           {allTracks.length > 0 && (
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3">
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3">
               <Search size={18} className="shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
               <input
                 type="search"
@@ -150,9 +150,9 @@ export default function AddTracksSheet({
                 return (
                   <li
                     key={track.id}
-                    className="flex min-h-[58px] items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                    className="flex min-h-[58px] items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5"
                   >
-                    <TrackCover trackId={track.id} className="h-11 w-11" />
+                    <TrackCover trackId={track.id} className="h-11 w-11 rounded-lg border border-border-subtle" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                         {track.title}
@@ -166,7 +166,7 @@ export default function AddTracksSheet({
                       disabled={busyId === track.id}
                       onClick={() => void handleToggle(track.id)}
                       aria-label={included ? `Quitar ${track.title}` : `Añadir ${track.title}`}
-                      className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full active:scale-90 ${
+                      className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl active:scale-90 ${
                         included ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'
                       }`}
                     >

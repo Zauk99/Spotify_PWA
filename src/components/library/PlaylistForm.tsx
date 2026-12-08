@@ -94,11 +94,11 @@ export default function PlaylistForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
       {!playlist && (
-        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border-subtle bg-surface p-1">
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border-subtle bg-surface p-1">
           <button
             type="button"
             onClick={() => setMode('manual')}
-            className={`min-h-[38px] rounded-md px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors ${
               mode === 'manual' ? 'bg-accent text-accent-foreground' : 'text-muted'
             }`}
           >
@@ -107,7 +107,7 @@ export default function PlaylistForm({
           <button
             type="button"
             onClick={() => setMode('smart')}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
               mode === 'smart' ? 'bg-accent text-accent-foreground' : 'text-muted'
             }`}
           >
@@ -139,7 +139,7 @@ export default function PlaylistForm({
             setNameEdited(true);
           }}
           placeholder={mode === 'smart' ? 'Se autorrellena con el artista' : 'Ej. Entreno sin conexión'}
-          className="min-h-[44px] w-full rounded-md border border-border-subtle bg-surface px-3 text-base text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
+          className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3 text-base text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
         />
       </div>
 
@@ -155,7 +155,7 @@ export default function PlaylistForm({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Añade una descripción corta"
-            className="min-h-[44px] w-full rounded-md border border-border-subtle bg-surface px-3 text-base text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
+            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3 text-base text-primary placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </div>
       )}
@@ -164,14 +164,14 @@ export default function PlaylistForm({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] rounded-full px-5 text-sm font-medium text-muted active:text-primary"
+          className="min-h-[44px] rounded-xl border border-border-subtle bg-surface px-5 text-sm font-medium text-muted active:bg-surface-hover active:text-primary"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={!canSave}
-          className="min-h-[44px] rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 disabled:opacity-50"
+          className="min-h-[44px] rounded-xl border border-border-subtle bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform active:scale-95 disabled:opacity-50"
         >
           {saving ? 'Guardando…' : playlist ? 'Guardar' : 'Crear'}
         </button>
