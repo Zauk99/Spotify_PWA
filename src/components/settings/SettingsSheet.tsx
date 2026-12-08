@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Bug, Check, ShieldCheck, X } from 'lucide-react';
+import { APP_VERSION, BUILD_HASH } from '@/lib/appVersion';
 import {
   THEMES,
   applyTheme,
@@ -173,6 +174,10 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
               </span>
               <ArrowUpRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
             </a>
+
+            <p className="mt-4 text-center text-xs text-[var(--text-secondary)] tabular-nums">
+              Kova v{APP_VERSION} · build {BUILD_HASH}
+            </p>
           </div>
         </div>
       </section>

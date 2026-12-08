@@ -1,6 +1,5 @@
-import SearchView from '@/components/library/SearchView';
+import AppViewport from '@/components/navigation/AppViewport';
 
 export default function SearchPage() {
-  return <SearchView />;
+  return <AppViewport initialView="search" />;
 }
-

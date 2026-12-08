@@ -1,5 +1,5 @@
-import HomeView from '@/components/library/HomeView';
+import AppViewport from '@/components/navigation/AppViewport';
 
 export default function Home() {
-  return <HomeView />;
+  return <AppViewport initialView="home" />;
 }

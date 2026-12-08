@@ -28,7 +28,7 @@ export default function LibraryView() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
-  const { toast, showToast } = useStatusToast();
+  const { toast, showToast, dismissToast } = useStatusToast();
 
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
@@ -192,7 +192,7 @@ export default function LibraryView() {
         }}
       />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <StatusToast message={toast} />
+      <StatusToast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

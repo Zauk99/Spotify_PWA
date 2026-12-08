@@ -5,7 +5,7 @@
 //   para no interrumpir jamás una pista de audio en reproducción.
 // • No toca IndexedDB ni intercepta blobs/streams locales.
 
-const CACHE_NAME = 'kova-cache-1796741508261';
+const CACHE_NAME = 'kova-cache-f8ec794-1796762541656';
 const NAVIGATION_TIMEOUT_MS = 3500;
 
 const APP_SHELL = [
@@ -129,8 +129,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Navegación HTML: Network-First con timeout de 3500 ms y fallback a caché / '/'
+  // 1. Navegación HTML: Network-First con timeout de 3500 ms y fallback al App Shell cacheado
   if (request.mode === 'navigate') {
+    const resolveCachedShell = async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (
+        (await cache.match(url.pathname, { ignoreVary: true })) ||
+        (url.pathname.startsWith('/library/')
+          ? await cache.match('/library', { ignoreVary: true })
+          : null) ||
+        (await cache.match('/', { ignoreVary: true }))
+      );
+    };
+
     event.respondWith(
       (async () => {
         const controller = new AbortController();
@@ -148,20 +159,10 @@ self.addEventListener('fetch', (event) => {
             return response;
           }
 
-          const cache = await caches.open(CACHE_NAME);
-          return (
-            (await cache.match(url.pathname, { ignoreVary: true })) ||
-            (await cache.match('/', { ignoreVary: true })) ||
-            response
-          );
+          return (await resolveCachedShell()) || response;
         } catch {
           clearTimeout(timeoutId);
-          const cache = await caches.open(CACHE_NAME);
-          return (
-            (await cache.match(url.pathname, { ignoreVary: true })) ||
-            (await cache.match('/', { ignoreVary: true })) ||
-            Response.error()
-          );
+          return (await resolveCachedShell()) || Response.error();
         }
       })(),
     );
@@ -232,10 +233,50 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Resto de peticiones GET del mismo origen (ej. payloads RSC): Network-First sin colisionar con HTML
-  const isBareRscRequest = !url.search && request.headers.has('rsc');
-  const cacheKey = isBareRscRequest ? `${url.pathname}?__kova_rsc=1` : request;
+  // 4. Peticiones RSC (cabecera RSC: 1 o parámetro _rsc): clave normalizada sin hash efímero _rsc
+  const isRscRequest =
+    request.headers.get('rsc') === '1' || url.searchParams.has('_rsc');
 
+  if (isRscRequest) {
+    const cleanParams = new URLSearchParams(url.search);
+    cleanParams.delete('_rsc');
+    const segmentHeader = request.headers.get('next-router-segment-prefetch') || '';
+    const prefetchFlag = request.headers.get('next-router-prefetch') ? '1' : '0';
+    const queryPart = cleanParams.toString();
+    const rscCacheKey = `${url.pathname}?${queryPart ? `${queryPart}&` : ''}__kova_rsc=1&p=${prefetchFlag}&s=${encodeURIComponent(segmentHeader)}`;
+    const rscFallbackKey = `${url.pathname}?__kova_rsc=1&p=0&s=`;
+
+    event.respondWith(
+      (async () => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+
+        try {
+          const response = await fetch(request, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (response && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(rscCacheKey, copy)),
+            );
+          }
+          return response;
+        } catch {
+          clearTimeout(timeoutId);
+          const cache = await caches.open(CACHE_NAME);
+          return (
+            (await cache.match(rscCacheKey, { ignoreVary: true })) ||
+            (await cache.match(rscFallbackKey, { ignoreVary: true })) ||
+            Response.error()
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  // 5. Resto de peticiones GET del mismo origen: Network-First con fallback a caché
   event.respondWith(
     (async () => {
       const controller = new AbortController();
@@ -248,14 +289,14 @@ self.addEventListener('fetch', (event) => {
         if (response && response.ok) {
           const copy = response.clone();
           event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)),
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)),
           );
         }
         return response;
       } catch {
         clearTimeout(timeoutId);
         const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(cacheKey)) || Response.error();
+        return (await cache.match(request, { ignoreVary: true })) || Response.error();
       }
     })(),
   );

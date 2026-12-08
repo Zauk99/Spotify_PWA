@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { ListMusic, Play, Plus, Sparkles } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import { resolvePlaylistTracks } from '@/lib/db';
+import { playlistHref } from '@/lib/navigation';
+import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
 
 interface PlaylistListProps {
@@ -48,8 +49,8 @@ export default function PlaylistList({
 
             return (
               <li key={pl.id}>
-                <Link
-                  href={`/library/${pl.id}`}
+                <ClientLink
+                  href={playlistHref(pl.id)}
                   className="flex min-h-[60px] items-center gap-3 py-2 active:bg-surface-hover"
                 >
                   {coverTrackId ? (
@@ -94,7 +95,7 @@ export default function PlaylistList({
                       <Play size={19} fill="currentColor" aria-hidden="true" />
                     </button>
                   )}
-                </Link>
+                </ClientLink>
               </li>
             );
           })}

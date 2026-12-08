@@ -28,7 +28,7 @@ export default function SearchView() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const { toast, showToast } = useStatusToast();
+  const { toast, showToast, dismissToast } = useStatusToast();
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
 
   useEffect(() => {
@@ -154,7 +154,7 @@ export default function SearchView() {
         )}
       </div>
 
-      <StatusToast message={toast} />
+      <StatusToast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

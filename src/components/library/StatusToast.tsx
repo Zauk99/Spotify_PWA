@@ -2,10 +2,11 @@
 
 interface StatusToastProps {
   message: string | null;
+  onDismiss?: () => void;
 }
 
 /** Notificación ligera inferior acelerada por GPU (opacity + translate3d). */
-export default function StatusToast({ message }: StatusToastProps) {
+export default function StatusToast({ message, onDismiss }: StatusToastProps) {
   return (
     <div
       role="status"
@@ -16,11 +17,21 @@ export default function StatusToast({ message }: StatusToastProps) {
         transform: message ? 'translate3d(0, 0, 0)' : 'translate3d(0, 8px, 0)',
       }}
     >
-      {message && (
-        <span className="max-w-full truncate rounded-xl border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium tabular-nums text-primary">
-          {message}
-        </span>
-      )}
+      {message &&
+        (onDismiss ? (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Cerrar aviso"
+            className="pointer-events-auto max-w-full truncate rounded-xl border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium tabular-nums text-primary transition-transform active:scale-95"
+          >
+            {message}
+          </button>
+        ) : (
+          <span className="max-w-full truncate rounded-xl border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium tabular-nums text-primary">
+            {message}
+          </span>
+        ))}
     </div>
   );
 }

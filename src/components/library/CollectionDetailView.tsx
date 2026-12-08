@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft, Disc3, Play, Shuffle, User } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { getAllTrackSummaries, getTrackIdsWithCover } from '@/lib/db';
@@ -11,6 +10,7 @@ import {
   groupTracksByAlbum,
   groupTracksByArtist,
 } from '@/lib/metadataParser';
+import { navigateTo } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -26,11 +26,10 @@ export default function CollectionDetailView({
   kind,
   routeKey,
 }: CollectionDetailViewProps) {
-  const router = useRouter();
   const [allTracks, setAllTracks] = useState<TrackSummary[]>([]);
   const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const { toast, showToast } = useStatusToast();
+  const { toast, showToast, dismissToast } = useStatusToast();
 
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
@@ -102,7 +101,7 @@ export default function CollectionDetailView({
       <div className="flex flex-col items-start gap-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <button
           type="button"
-          onClick={() => router.push('/library')}
+          onClick={() => navigateTo('/library')}
           className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
@@ -126,7 +125,7 @@ export default function CollectionDetailView({
         <div className="mb-4 flex items-center">
           <button
             type="button"
-            onClick={() => router.push('/library')}
+            onClick={() => navigateTo('/library')}
             aria-label="Volver a biblioteca"
             className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
           >
@@ -190,7 +189,7 @@ export default function CollectionDetailView({
         ))}
       </ul>
 
-      <StatusToast message={toast} />
+      <StatusToast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

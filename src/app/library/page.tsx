@@ -1,5 +1,5 @@
-import LibraryView from '@/components/library/LibraryView';
+import AppViewport from '@/components/navigation/AppViewport';
 
 export default function LibraryPage() {
-  return <LibraryView />;
+  return <AppViewport initialView="library" />;
 }

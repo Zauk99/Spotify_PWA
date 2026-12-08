@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Home, Library, Search, type LucideIcon } from "lucide-react";
+import { isLibrarySection, useKovaRoute } from "@/lib/navigation";
+import ClientLink from "./ClientLink";
 
 interface NavItem {
-  href: string;
+  href: "/" | "/search" | "/library";
   label: string;
   Icon: LucideIcon;
 }
@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export default function BottomNav() {
-  const pathname = usePathname();
+  const route = useKovaRoute();
 
   return (
     <nav
@@ -29,10 +29,16 @@ export default function BottomNav() {
     >
       <ul className="flex items-stretch justify-around">
         {NAV_ITEMS.map(({ href, label, Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const active =
+            href === "/"
+              ? route.view === "home"
+              : href === "/search"
+                ? route.view === "search"
+                : isLibrarySection(route);
+
           return (
             <li key={href} className="flex-1">
-              <Link
+              <ClientLink
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-12 min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
@@ -46,7 +52,7 @@ export default function BottomNav() {
                   aria-hidden="true"
                 />
                 <span>{label}</span>
-              </Link>
+              </ClientLink>
             </li>
           );
         })}

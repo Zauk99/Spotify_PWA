@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { ChevronRight, User } from 'lucide-react';
-import { encodeRouteKey, type ArtistGroup } from '@/lib/metadataParser';
+import type { ArtistGroup } from '@/lib/metadataParser';
+import { artistHref } from '@/lib/navigation';
+import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
 
 interface ArtistListProps {
@@ -23,8 +24,8 @@ export default function ArtistList({ artists }: ArtistListProps) {
       <ul className="divide-y divide-border-subtle">
         {artists.map((artist) => (
           <li key={artist.key}>
-            <Link
-              href={`/library/artist/${encodeRouteKey(artist.key)}`}
+            <ClientLink
+              href={artistHref(artist.key)}
               className="flex min-h-[64px] items-center gap-3 py-2 transition-colors active:bg-surface-hover"
             >
               {artist.coverTrackId ? (
@@ -49,7 +50,7 @@ export default function ArtistList({ artists }: ArtistListProps) {
               </div>
 
               <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
-            </Link>
+            </ClientLink>
           </li>
         ))}
       </ul>

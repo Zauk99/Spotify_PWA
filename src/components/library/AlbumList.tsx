@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { Disc3 } from 'lucide-react';
-import { encodeRouteKey, type AlbumGroup } from '@/lib/metadataParser';
+import type { AlbumGroup } from '@/lib/metadataParser';
+import { albumHref } from '@/lib/navigation';
+import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
 
 interface AlbumListProps {
@@ -22,9 +23,9 @@ export default function AlbumList({ albums }: AlbumListProps) {
     <section aria-label="Álbumes" className="px-4 pb-4 pt-1">
       <div className="grid grid-cols-2 gap-3">
         {albums.map((album) => (
-          <Link
+          <ClientLink
             key={album.key}
-            href={`/library/album/${encodeRouteKey(album.key)}`}
+            href={albumHref(album.key)}
             className="flex flex-col rounded-2xl border border-border-subtle bg-surface p-3 transition-colors active:bg-surface-hover"
           >
             <div className="mb-2.5 aspect-square w-full overflow-hidden rounded-xl border border-border-subtle bg-elevated">
@@ -45,7 +46,7 @@ export default function AlbumList({ albums }: AlbumListProps) {
               {album.primaryArtist} · {album.tracks.length}{' '}
               {album.tracks.length === 1 ? 'canción' : 'canciones'}
             </p>
-          </Link>
+          </ClientLink>
         ))}
       </div>
     </section>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import {
@@ -13,6 +12,7 @@ import {
   resolvePlaylistTracks,
 } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
+import { navigateTo } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import AddTracksSheet from './AddTracksSheet';
@@ -22,7 +22,6 @@ import StatusToast from './StatusToast';
 import TrackRow from './TrackRow';
 
 export default function PlaylistDetailView({ playlistId }: { playlistId: string }) {
-  const router = useRouter();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [allTracks, setAllTracks] = useState<TrackSummary[]>([]);
   const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
@@ -30,7 +29,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { toast, showToast } = useStatusToast();
+  const { toast, showToast, dismissToast } = useStatusToast();
 
   const shuffle = usePlayerStore((s) => s.shuffle);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
@@ -95,7 +94,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   const handleDeletePlaylist = async () => {
     if (!playlist) return;
     await deletePlaylist(playlist.id);
-    router.push('/library');
+    navigateTo('/library', { replace: true });
   };
 
   if (loading) {
@@ -111,7 +110,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
       <div className="flex flex-col items-start gap-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <button
           type="button"
-          onClick={() => router.push('/library')}
+          onClick={() => navigateTo('/library')}
           className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
@@ -132,7 +131,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
         trackCount={tracks.length}
         shuffle={shuffle}
         confirmDelete={confirmDelete}
-        onBack={() => router.push('/library')}
+        onBack={() => navigateTo('/library')}
         onEdit={() => setEditOpen(true)}
         onToggleDelete={() => setConfirmDelete((v) => !v)}
         onConfirmDelete={() => void handleDeletePlaylist()}
@@ -180,7 +179,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
           showToast('Playlist actualizada');
         }}
       />
-      <StatusToast message={toast} />
+      <StatusToast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

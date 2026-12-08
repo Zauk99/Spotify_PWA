@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight, ChevronRight, ListMusic, Music2, Sparkles } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import {
@@ -13,8 +12,10 @@ import {
 import { initAudioController } from '@/lib/audioController';
 import { formatImportResultToast, type ImportBatchResult } from '@/lib/importer';
 import { groupTracksByArtist } from '@/lib/metadataParser';
+import { playlistHref } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import ClientLink from '@/components/navigation/ClientLink';
 import TrackCover from '@/components/player/TrackCover';
 import ImportButton from './ImportButton';
 import StatusToast from './StatusToast';
@@ -25,7 +26,7 @@ export default function HomeView() {
   const [tracks, setTracks] = useState<TrackSummary[]>([]);
   const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const { toast, showToast } = useStatusToast();
+  const { toast, showToast, dismissToast } = useStatusToast();
 
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
   const setContextQueue = usePlayerStore((s) => s.setContextQueue);
@@ -116,10 +117,10 @@ export default function HomeView() {
               <section aria-label="Añadidas recientemente">
                 <div className="mb-2.5 flex items-center justify-between px-4">
                   <h2 className="text-xs font-semibold tracking-wider text-muted uppercase">Añadidas recientemente</h2>
-                  <Link href="/library" className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-accent active:opacity-75">
+                  <ClientLink href="/library" className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-accent active:opacity-75">
                     <span>Biblioteca</span>
                     <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
+                  </ClientLink>
                 </div>
                 <div className="flex gap-3.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {recentTracks.map((track) => (
@@ -152,7 +153,7 @@ export default function HomeView() {
                     const isSmart = Boolean(pl.smartRule);
                     return (
                       <li key={pl.id}>
-                        <Link href={`/library/${pl.id}`} className="flex min-h-[64px] items-center gap-3.5 rounded-xl border border-border-subtle bg-surface p-2.5 transition-colors active:bg-surface-hover">
+                        <ClientLink href={playlistHref(pl.id)} className="flex min-h-[64px] items-center gap-3.5 rounded-xl border border-border-subtle bg-surface p-2.5 transition-colors active:bg-surface-hover">
                           {coverId ? (
                             <TrackCover trackId={coverId} className="h-12 w-12 rounded-xl border border-border-subtle" />
                           ) : (
@@ -170,7 +171,7 @@ export default function HomeView() {
                             </p>
                           </div>
                           <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
-                        </Link>
+                        </ClientLink>
                       </li>
                     );
                   })}
@@ -191,7 +192,7 @@ export default function HomeView() {
           </div>
         )}
       </div>
-      <StatusToast message={toast} />
+      <StatusToast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

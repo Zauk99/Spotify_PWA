@@ -1,25 +1,49 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-export function useStatusToast(durationMs = 2200) {
-  const [toast, setToast] = useState<string | null>(null);
-  const timerRef = useRef<number | null>(null);
+interface ToastEntry {
+  id: number;
+  message: string;
+  expiresAt: number;
+}
+
+let nextToastId = 0;
+
+export function useStatusToast(durationMs = 3000) {
+  const [entry, setEntry] = useState<ToastEntry | null>(null);
 
   const showToast = useCallback(
     (message: string) => {
-      setToast(message);
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setToast(null), durationMs);
+      nextToastId += 1;
+      setEntry({
+        id: nextToastId,
+        message,
+        expiresAt: Date.now() + durationMs,
+      });
     },
     [durationMs],
   );
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
+  const dismissToast = useCallback(() => {
+    setEntry(null);
   }, []);
 
-  return { toast, showToast };
+  useEffect(() => {
+    if (!entry) return;
+    const remaining = Math.max(0, entry.expiresAt - Date.now());
+    const timerId = window.setTimeout(() => {
+      setEntry((current) => (current?.id === entry.id ? null : current));
+    }, remaining);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [entry]);
+
+  return {
+    toast: entry?.message ?? null,
+    showToast,
+    dismissToast,
+  };
 }
