@@ -16,10 +16,11 @@ import type { Playlist, TrackSummary } from '@/types/music';
 import { addTrackToPlaylist, deleteTrack, getAllPlaylists } from '@/lib/db';
 import {
   SINGLES_ALBUM_NAME,
+  encodeRouteKey,
   getPrimaryArtist,
   normalizeKey,
 } from '@/lib/metadataParser';
-import { albumHref, artistHref, navigateTo } from '@/lib/navigation';
+import { pushNav, type NavEntry } from '@/lib/navigation';
 import { emitTrackDeleted } from '@/hooks/useTrackDeleted';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
@@ -69,6 +70,7 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
   const playNextInQueue = usePlayerStore((s) => s.playNextInQueue);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
   const removeTrackEverywhere = usePlayerStore((s) => s.removeTrackEverywhere);
+  const setFullScreenOpen = usePlayerStore((s) => s.setFullScreenOpen);
 
   const close = useCallback(() => {
     setEntered(false);
@@ -121,9 +123,10 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
     }
   };
 
-  const goTo = (href: string) => {
+  const goTo = (entry: NavEntry) => {
+    setFullScreenOpen(false);
     close();
-    navigateTo(href);
+    pushNav(entry);
   };
 
   const confirmRemove = async () => {
@@ -234,12 +237,22 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
               <ActionItem
                 icon={<User size={20} />}
                 label="Ir al artista"
-                onClick={() => goTo(artistHref(normalizeKey(getPrimaryArtist(track))))}
+                onClick={() =>
+                  goTo({
+                    type: 'artist',
+                    routeKey: encodeRouteKey(normalizeKey(getPrimaryArtist(track))),
+                  })
+                }
               />
               <ActionItem
                 icon={<Disc3 size={20} />}
                 label="Ir al álbum"
-                onClick={() => goTo(albumHref(normalizeKey(albumName)))}
+                onClick={() =>
+                  goTo({
+                    type: 'album',
+                    routeKey: encodeRouteKey(normalizeKey(albumName)),
+                  })
+                }
               />
               <div className="mt-1 border-t border-[var(--border-subtle)] pt-1">
                 {confirmDelete ? (

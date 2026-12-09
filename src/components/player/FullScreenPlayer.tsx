@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronDown, Heart, ListMusic, Moon, Music2 } from 'lucide-react';
+import { encodeRouteKey, getPrimaryArtist, normalizeKey } from '@/lib/metadataParser';
+import { pushNav } from '@/lib/navigation';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
@@ -143,9 +145,23 @@ useEffect(() => {
               <h2 className="truncate text-xl font-bold tracking-tight text-primary">
                 {meta?.title ?? 'Cargando…'}
               </h2>
-              <p className="truncate text-sm text-muted">
-                {meta ? `${meta.artist}${meta.album ? ` · ${meta.album}` : ''}` : ''}
-              </p>
+              {meta ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFullScreenOpen(false);
+                    pushNav({
+                      type: 'artist',
+                      routeKey: encodeRouteKey(normalizeKey(getPrimaryArtist(meta))),
+                    });
+                  }}
+                  className="block max-w-full truncate text-left text-sm text-muted active:text-primary"
+                >
+                  {`${meta.artist}${meta.album ? ` · ${meta.album}` : ''}`}
+                </button>
+              ) : (
+                <p className="truncate text-sm text-muted" />
+              )}
             </div>
             <button
               type="button"

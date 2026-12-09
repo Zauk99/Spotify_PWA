@@ -5,40 +5,39 @@ import HomeView from '@/components/library/HomeView';
 import LibraryView from '@/components/library/LibraryView';
 import PlaylistDetailView from '@/components/library/PlaylistDetailView';
 import SearchView from '@/components/library/SearchView';
-import { useKovaRoute } from '@/lib/navigation';
+import { useCurrentNav, type NavTab } from '@/lib/navigation';
 
 interface AppViewportProps {
-  initialView: 'home' | 'search' | 'library';
+  initialView: NavTab;
 }
 
 export default function AppViewport({ initialView }: AppViewportProps) {
-  const route = useKovaRoute(initialView);
+  const current = useCurrentNav(initialView);
 
-  switch (route.view) {
-    case 'search':
-      return <SearchView />;
-    case 'library':
-      return <LibraryView />;
+  switch (current.type) {
+    case 'tab':
+      if (current.tab === 'search') return <SearchView />;
+      if (current.tab === 'library') return <LibraryView />;
+      return <HomeView />;
     case 'playlist':
-      return <PlaylistDetailView key={route.playlistId} playlistId={route.playlistId} />;
+      return <PlaylistDetailView key={current.playlistId} playlistId={current.playlistId} />;
+    case 'favorites':
+      return <CollectionDetailView key="favorites" kind="favorites" routeKey="favorites" />;
     case 'artist':
       return (
         <CollectionDetailView
-          key={`artist:${route.routeKey}`}
+          key={`artist:${current.routeKey}`}
           kind="artist"
-          routeKey={route.routeKey}
+          routeKey={current.routeKey}
         />
       );
     case 'album':
       return (
         <CollectionDetailView
-          key={`album:${route.routeKey}`}
+          key={`album:${current.routeKey}`}
           kind="album"
-          routeKey={route.routeKey}
+          routeKey={current.routeKey}
         />
       );
-    case 'home':
-    default:
-      return <HomeView />;
   }
 }

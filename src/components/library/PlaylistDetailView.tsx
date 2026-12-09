@@ -13,7 +13,7 @@ import {
   resolvePlaylistTracks,
 } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
-import { navigateTo } from '@/lib/navigation';
+import { popNav, removePlaylistFromNav } from '@/lib/navigation';
 import { useDragReorder } from '@/hooks/useDragReorder';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -100,7 +100,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
   const handleDeletePlaylist = async () => {
     if (!playlist) return;
     await deletePlaylist(playlist.id);
-    navigateTo('/library', { replace: true });
+    removePlaylistFromNav(playlist.id);
   };
 
   const canReorder = Boolean(playlist && !playlist.smartRule && tracks.length > 1);
@@ -150,11 +150,11 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
       <div className="flex flex-col items-start gap-4 p-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <button
           type="button"
-          onClick={() => navigateTo('/library')}
+          onClick={popNav}
           className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
-          <span>Volver a biblioteca</span>
+          <span>Volver</span>
         </button>
         <p className="text-sm text-muted">No se encontró esta playlist.</p>
       </div>
@@ -171,7 +171,7 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
         trackCount={tracks.length}
         shuffle={shuffle}
         confirmDelete={confirmDelete}
-        onBack={() => navigateTo('/library')}
+        onBack={popNav}
         onEdit={() => setEditOpen(true)}
         onToggleDelete={() => setConfirmDelete((v) => !v)}
         onConfirmDelete={() => void handleDeletePlaylist()}

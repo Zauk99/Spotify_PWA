@@ -5,7 +5,6 @@ import { navigateTo } from '@/lib/navigation';
 
 interface ClientLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
-  replace?: boolean;
 }
 
 function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -26,7 +25,6 @@ function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
  */
 export default function ClientLink({
   href,
-  replace,
   onClick,
   children,
   ...rest
@@ -35,7 +33,7 @@ export default function ClientLink({
     onClick?.(event);
     if (event.defaultPrevented || isModifiedClick(event)) return;
     event.preventDefault();
-    navigateTo(href, { replace });
+    navigateTo(href);
   };
 
   return (

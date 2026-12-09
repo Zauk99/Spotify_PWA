@@ -5,8 +5,8 @@ import { Disc3, ListMusic, Search, User, X } from 'lucide-react';
 import type { Playlist, TrackSummary } from '@/types/music';
 import { getAllPlaylists, getAllTrackSummaries } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
-import { groupTracksByAlbum, groupTracksByArtist } from '@/lib/metadataParser';
-import { albumHref, artistHref, navigateTo, playlistHref } from '@/lib/navigation';
+import { encodeRouteKey, groupTracksByAlbum, groupTracksByArtist } from '@/lib/metadataParser';
+import { pushNav } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -192,7 +192,7 @@ export default function SearchView() {
                     icon={<User size={20} />}
                     title={a.name}
                     subtitle={plural(a.tracks.length, 'canción', 'canciones')}
-                    onOpen={() => navigateTo(artistHref(a.key))}
+                    onOpen={() => pushNav({ type: 'artist', routeKey: encodeRouteKey(a.key) })}
                   />
                 ))}
               </SearchSection>
@@ -205,7 +205,7 @@ export default function SearchView() {
                     icon={<Disc3 size={20} />}
                     title={a.name}
                     subtitle={`${a.primaryArtist} · ${plural(a.tracks.length, 'canción', 'canciones')}`}
-                    onOpen={() => navigateTo(albumHref(a.key))}
+                    onOpen={() => pushNav({ type: 'album', routeKey: encodeRouteKey(a.key) })}
                   />
                 ))}
               </SearchSection>
@@ -218,7 +218,7 @@ export default function SearchView() {
                     icon={<ListMusic size={20} />}
                     title={p.name}
                     subtitle={p.smartRule ? 'Playlist inteligente' : plural(p.trackIds.length, 'canción', 'canciones')}
-                    onOpen={() => navigateTo(playlistHref(p.id))}
+                    onOpen={() => pushNav({ type: 'playlist', playlistId: p.id })}
                   />
                 ))}
               </SearchSection>

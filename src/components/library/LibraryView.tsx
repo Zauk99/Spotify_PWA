@@ -7,6 +7,7 @@ import { getAllPlaylists, getAllTrackSummaries, getTrackIdsWithCover } from '@/l
 import { initAudioController } from '@/lib/audioController';
 import { formatImportResultToast, type ImportBatchResult, type ImportProgress } from '@/lib/importer';
 import { groupTracksByAlbum, groupTracksByArtist } from '@/lib/metadataParser';
+import { pushNav } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import SettingsSheet from '@/components/settings/SettingsSheet';
@@ -17,7 +18,6 @@ import LibraryHeader, { type LibraryFilter } from './LibraryHeader';
 import PlaylistList from './PlaylistList';
 import PlaylistModal from './PlaylistModal';
 import StatusToast from './StatusToast';
-import CollectionDetailView from './CollectionDetailView';
 import { useTrackDeleted } from '@/hooks/useTrackDeleted';
 import TrackRow from './TrackRow';
 
@@ -29,7 +29,6 @@ export default function LibraryView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const { toast, showToast, dismissToast } = useStatusToast();
 
@@ -105,12 +104,6 @@ export default function LibraryView() {
   };
 
   const showPlaylists = filter === 'all' || filter === 'playlists';
-
-  if (favoritesOpen) {
-    return (
-      <CollectionDetailView kind="favorites" routeKey="favorites" onBack={() => setFavoritesOpen(false)} />
-    );
-  }
   const showTracks = filter === 'all' || filter === 'tracks';
 
   return (
@@ -142,7 +135,7 @@ export default function LibraryView() {
           <div className="px-4 pb-2.5">
             <button
               type="button"
-              onClick={() => setFavoritesOpen(true)}
+              onClick={() => pushNav({ type: 'favorites' })}
               className="flex min-h-[64px] w-full items-center gap-3.5 rounded-xl border border-border-subtle bg-surface p-2.5 text-left transition-colors active:bg-surface-hover"
             >
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-elevated text-accent">

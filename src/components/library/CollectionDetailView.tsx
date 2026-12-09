@@ -10,7 +10,7 @@ import {
   groupTracksByAlbum,
   groupTracksByArtist,
 } from '@/lib/metadataParser';
-import { navigateTo } from '@/lib/navigation';
+import { popNav } from '@/lib/navigation';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -30,7 +30,7 @@ export default function CollectionDetailView({
   routeKey,
   onBack,
 }: CollectionDetailViewProps) {
-  const goBack = onBack ?? (() => navigateTo('/library'));
+  const goBack = onBack ?? popNav;
   const favoriteTrackIds = usePlayerStore((s) => s.favoriteTrackIds);
   const [allTracks, setAllTracks] = useState<TrackSummary[]>([]);
   const [coverIds, setCoverIds] = useState<ReadonlySet<string>>(new Set());
@@ -123,7 +123,7 @@ export default function CollectionDetailView({
           className="flex min-h-[44px] items-center gap-2 text-sm text-primary"
         >
           <ArrowLeft size={20} aria-hidden="true" />
-          <span>Volver a biblioteca</span>
+          <span>Volver</span>
         </button>
         <p className="text-sm text-muted">No se encontraron canciones para esta vista.</p>
       </div>
@@ -144,7 +144,7 @@ export default function CollectionDetailView({
           <button
             type="button"
             onClick={goBack}
-            aria-label="Volver a biblioteca"
+            aria-label="Volver"
             className="flex min-h-[44px] min-w-[44px] items-center justify-center text-primary active:scale-90"
           >
             <ArrowLeft size={24} aria-hidden="true" />
