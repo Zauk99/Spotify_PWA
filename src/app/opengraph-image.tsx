@@ -128,7 +128,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span>Sin servidores · Sin anuncios · Sin rastreo</span>
-            <span style={{ color: "#E85D4A" }}>kova-player.vercel.app</span>
+            <span style={{ color: "#E85D4A" }}>kovaplayer.vercel.app</span>
           </div>
         </div>
       </div>

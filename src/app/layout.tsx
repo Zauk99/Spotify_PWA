@@ -31,7 +31,7 @@ const APP_DESCRIPTION =
   "Reproductor de música local offline-first. Importa tus archivos de audio, organiza playlists y escucha sin conexión, sin servidores ni anuncios.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://kova-player.vercel.app"),
+  metadataBase: new URL("https://kovaplayer.vercel.app"),
   title: "Kova",
   description: APP_DESCRIPTION,
   manifest: "/manifest.json",
