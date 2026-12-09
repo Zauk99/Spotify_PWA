@@ -48,7 +48,7 @@ export default function LibraryHeader({
     <header className="shrink-0 border-b border-border-subtle bg-base px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight text-primary">Tu biblioteca</h1>
+          <h1 className="truncate font-display text-3xl font-normal leading-tight tracking-tight text-primary">Tu biblioteca</h1>
           <p className="text-xs tabular-nums text-muted">
             {loading
               ? 'Cargando…'

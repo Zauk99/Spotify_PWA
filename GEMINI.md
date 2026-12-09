@@ -41,6 +41,10 @@
 - **Qué necesito hacer o qué error me está dando:** Listo para publicación abierta en GitHub y despliegue bajo HTTPS.
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-09 — Tema "Bermellón Estudio" (contraste AAA), tipografía Editorial / Vinilo y preview social (`og:image`):**
+  - `src/app/globals.css`, `src/lib/theme.ts`, `public/manifest.json` y `public/icons/icon.svg`: tema por defecto `kova` actualizado a **Bermellón Estudio** (`#0B0A0B`, `#141213`, `#1C191A`, `#211D1F`, `#E85D4A`, `#F5F3F0`, `#C2BCB9`, `rgba(245, 243, 240, 0.09)`) y ajuste de `--text-secondary` en `navy`, `forest`, `burgundy` y `warm` para garantizar contraste WCAG AAA (`>= 7:1`) sobre sus fondos.
+  - `src/app/layout.tsx`, `src/app/globals.css`, `HomeView.tsx`, `LibraryHeader.tsx` y `CollectionDetailView.tsx`: eliminados `Geist` y `Geist_Mono`; configuradas `Instrument_Serif` (`--font-display`), `DM_Sans` (`--font-sans`) e `IBM_Plex_Mono` (`--font-mono`) en `<html>`, `@theme inline`, `h1` (`font-display font-normal text-3xl`) y `.tabular-nums`.
+  - `src/app/layout.tsx` y `src/app/opengraph-image.tsx` (nuevo): añadidos `metadataBase`, `openGraph`, `twitter` (`summary_large_image`) e imagen social `1200×630` generada con `ImageResponse` (`next/og`) en identidad Bermellón Estudio; sincronizada la skill `.agent/skills/kova-ui-system/SKILL.md`.
 - **2026-12-08 — Onboarding PWA para iOS/móvil y Ajustes ampliados (almacenamiento y mantenimiento):**
   - `src/components/pwa/InstallGuideModal.tsx` (nuevo) y `src/components/pwa/OnboardingCard.tsx` (nuevo): tarjeta de bienvenida en 3 pasos para biblioteca vacía (0 canciones) con botón directo de importación (`ImportButton`) y guía plegable de instalación PWA (iOS Safari *Compartir → Añadir a pantalla de inicio* y Android/PC *Instalar app*); aviso compacto cerrable `InstallHintBanner` solo en iOS fuera de modo `standalone` persistido en `localStorage` (`kova_install_hint_dismissed`), y modal `InstallGuideModal` reabrible desde Ajustes.
   - `src/components/library/HomeView.tsx`: integra `OnboardingCard` cuando `tracks.length === 0` e `InstallHintBanner` cuando ya hay pistas.

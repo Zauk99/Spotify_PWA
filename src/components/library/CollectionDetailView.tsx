@@ -163,7 +163,7 @@ export default function CollectionDetailView({
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-muted">{collection.subtitle}</p>
-            <h1 className="mt-0.5 truncate text-2xl font-bold tracking-tight text-primary">
+            <h1 className="mt-0.5 truncate font-display text-3xl font-normal leading-tight tracking-tight text-primary">
               {collection.name}
             </h1>
             <p className="mt-1 text-xs tabular-nums text-muted">

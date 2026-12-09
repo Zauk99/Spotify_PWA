@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, IBM_Plex_Mono, Instrument_Serif } from "next/font/google";
 import BottomNav from "@/components/navigation/BottomNav";
 import FullScreenPlayer from "@/components/player/FullScreenPlayer";
 import MiniPlayer from "@/components/player/MiniPlayer";
@@ -9,20 +9,44 @@ import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
+  style: ["normal", "italic"],
   subsets: ["latin"],
+  variable: "--font-display",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const dmSans = DM_Sans({
   subsets: ["latin"],
+  variable: "--font-sans",
 });
+
+const ibmPlexMono = IBM_Plex_Mono({
+  weight: ["400", "500"],
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
+
+const APP_DESCRIPTION =
+  "Reproductor de música local offline-first. Importa tus archivos de audio, organiza playlists y escucha sin conexión, sin servidores ni anuncios.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kova-player.vercel.app"),
   title: "Kova",
-  description: "Reproductor de música local sin conexión",
+  description: APP_DESCRIPTION,
   manifest: "/manifest.json",
+  openGraph: {
+    title: "Kova",
+    description: APP_DESCRIPTION,
+    type: "website",
+    locale: "es_ES",
+    siteName: "Kova",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kova",
+    description: APP_DESCRIPTION,
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -45,7 +69,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#0B0A0F",
+  themeColor: "#0B0A0B",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -53,7 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${instrumentSerif.variable} ${dmSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

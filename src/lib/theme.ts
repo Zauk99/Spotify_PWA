@@ -27,18 +27,18 @@ export const THEME_STORAGE_KEY = 'kova-theme';
 export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
     id: 'kova',
-    name: 'Lavanda y Carbón',
-    subtitle: 'Carbón arquitectónico con acento lavanda',
+    name: 'Bermellón Estudio',
+    subtitle: 'Carbón cálido de estudio con acento bermellón',
     scheme: 'dark',
-    base: '#0B0A0F',
-    surface: '#14121B',
-    active: '#1B1824',
-    elevated: '#1E1B29',
-    textPrimary: '#F4F4F5',
-    textSecondary: '#A1A1AA',
-    accent: '#A78BFA',
-    accentForeground: '#0B0A0F',
-    borderSubtle: 'rgba(255, 255, 255, 0.08)',
+    base: '#0B0A0B',
+    surface: '#141213',
+    active: '#1C191A',
+    elevated: '#211D1F',
+    textPrimary: '#F5F3F0',
+    textSecondary: '#C2BCB9',
+    accent: '#E85D4A',
+    accentForeground: '#0B0A0B',
+    borderSubtle: 'rgba(245, 243, 240, 0.09)',
   },
   {
     id: 'navy',
@@ -50,7 +50,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
     active: '#293548',
     elevated: '#334155',
     textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
+    textSecondary: '#B8C6D8',
     accent: '#38BDF8',
     accentForeground: '#0F172A',
     borderSubtle: 'rgba(255,255,255,0.10)',
@@ -65,7 +65,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
     active: '#1E3F36',
     elevated: '#254E43',
     textPrimary: '#F0FDF4',
-    textSecondary: '#9BB5AC',
+    textSecondary: '#ADC7BE',
     accent: '#34D399',
     accentForeground: '#0D1F1A',
     borderSubtle: 'rgba(255,255,255,0.10)',
@@ -80,7 +80,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
     active: '#431E2D',
     elevated: '#522638',
     textPrimary: '#FFF1F2',
-    textSecondary: '#C99DA9',
+    textSecondary: '#D4AEB8',
     accent: '#FB7185',
     accentForeground: '#230F17',
     borderSubtle: 'rgba(255,255,255,0.10)',
@@ -110,7 +110,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
     active: '#E8DEC8',
     elevated: '#FFFDF9',
     textPrimary: '#261F1B',
-    textSecondary: '#6B5E55',
+    textSecondary: '#4F443D',
     accent: '#C2410C',
     accentForeground: '#FFFFFF',
     borderSubtle: 'rgba(38,31,27,0.10)',
@@ -160,4 +160,4 @@ export function applyTheme(themeId: ThemeId): void {
 }
 
 /** Script inline síncrono para evitar parpadeo de fondo y barra de estado al arrancar. */
-export const THEME_INIT_SCRIPT = `(function(){try{var m={kova:["#0B0A0F","dark"],navy:["#0F172A","dark"],forest:["#0D1F1A","dark"],burgundy:["#230F17","dark"],light:["#F4F4F5","light"],warm:["#F3ECE1","light"]};var s=localStorage.getItem("${THEME_STORAGE_KEY}");var t=s&&m[s]?s:"kova";if(s&&!m[s])localStorage.setItem("${THEME_STORAGE_KEY}","kova");document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=m[t][1];var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++)metas[i].setAttribute("content",m[t][0]);}catch(e){document.documentElement.dataset.theme="kova";}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var m={kova:["#0B0A0B","dark"],navy:["#0F172A","dark"],forest:["#0D1F1A","dark"],burgundy:["#230F17","dark"],light:["#F4F4F5","light"],warm:["#F3ECE1","light"]};var s=localStorage.getItem("${THEME_STORAGE_KEY}");var t=s&&m[s]?s:"kova";if(s&&!m[s])localStorage.setItem("${THEME_STORAGE_KEY}","kova");document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=m[t][1];var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++)metas[i].setAttribute("content",m[t][0]);}catch(e){document.documentElement.dataset.theme="kova";}})();`;

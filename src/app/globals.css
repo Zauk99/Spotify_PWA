@@ -3,16 +3,16 @@
 /* ─── Sistema de 6 temas semánticos (oscuros, tintados y claros) ─── */
 :root,
 [data-theme="kova"] {
-  --bg-base: #0B0A0F;
-  --bg-surface: #14121B;
-  --bg-surface-hover: #1B1824;
-  --bg-surface-active: #1B1824;
-  --bg-elevated: #1E1B29;
-  --accent: #A78BFA;
-  --accent-foreground: #0B0A0F;
-  --text-primary: #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --bg-base: #0B0A0B;
+  --bg-surface: #141213;
+  --bg-surface-hover: #1C191A;
+  --bg-surface-active: #1C191A;
+  --bg-elevated: #211D1F;
+  --accent: #E85D4A;
+  --accent-foreground: #0B0A0B;
+  --text-primary: #F5F3F0;
+  --text-secondary: #C2BCB9;
+  --border-subtle: rgba(245, 243, 240, 0.09);
   color-scheme: dark;
 }
 
@@ -23,7 +23,7 @@
   --bg-surface-active: #293548;
   --bg-elevated: #334155;
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
+  --text-secondary: #b8c6d8;
   --accent: #38bdf8;
   --accent-foreground: #0f172a;
   --border-subtle: rgba(255, 255, 255, 0.1);
@@ -37,7 +37,7 @@
   --bg-surface-active: #1e3f36;
   --bg-elevated: #254e43;
   --text-primary: #f0fdf4;
-  --text-secondary: #9bb5ac;
+  --text-secondary: #adc7be;
   --accent: #34d399;
   --accent-foreground: #0d1f1a;
   --border-subtle: rgba(255, 255, 255, 0.1);
@@ -51,7 +51,7 @@
   --bg-surface-active: #431e2d;
   --bg-elevated: #522638;
   --text-primary: #fff1f2;
-  --text-secondary: #c99da9;
+  --text-secondary: #d4aeb8;
   --accent: #fb7185;
   --accent-foreground: #230f17;
   --border-subtle: rgba(255, 255, 255, 0.1);
@@ -79,7 +79,7 @@
   --bg-surface-active: #e8dec8;
   --bg-elevated: #fffdf9;
   --text-primary: #261f1b;
-  --text-secondary: #6b5e55;
+  --text-secondary: #4f443d;
   --accent: #c2410c;
   --accent-foreground: #ffffff;
   --border-subtle: rgba(38, 31, 27, 0.1);
@@ -97,8 +97,9 @@
   --color-primary: var(--text-primary);
   --color-muted: var(--text-secondary);
   --color-border-subtle: var(--border-subtle);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
 /* Bloquea rebotes nativos y fija el viewport sin el bug de 100dvh en iOS standalone */
@@ -117,6 +118,17 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+  }
+}
+
+.tabular-nums {
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 /* Unico contenedor con scroll vertical */

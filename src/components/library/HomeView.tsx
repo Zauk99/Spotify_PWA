@@ -103,7 +103,7 @@ export default function HomeView() {
             </svg>
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight text-primary">Kova</h1>
+            <h1 className="truncate font-display text-3xl font-normal leading-none tracking-tight text-primary">Kova</h1>
             <p className="truncate text-xs tabular-nums text-muted">
               {loading
                 ? 'Cargando biblioteca…'
