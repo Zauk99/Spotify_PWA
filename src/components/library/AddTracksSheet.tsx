@@ -86,7 +86,7 @@ export default function AddTracksSheet({
   return createPortal(
     <div
       aria-hidden={!open}
-      className={`fixed inset-x-0 top-0 bottom-edge z-[100] ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      className={`fixed inset-0 z-[100] ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
       <div
         onClick={onClose}

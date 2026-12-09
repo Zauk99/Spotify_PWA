@@ -144,7 +144,7 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
   const albumName = hasAlbum ? track.album : SINGLES_ALBUM_NAME;
 
   return createPortal(
-    <div className="fixed inset-x-0 top-0 bottom-edge z-[100]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[100]" onClick={(e) => e.stopPropagation()}>
       <div
         onClick={close}
         className="absolute inset-0 touch-none overscroll-none bg-black/60 transition-opacity duration-300"

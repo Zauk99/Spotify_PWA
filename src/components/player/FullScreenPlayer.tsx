@@ -36,7 +36,7 @@ export default function FullScreenPlayer() {
       ref={sheetRef}
       aria-label="Reproductor a pantalla completa"
       aria-hidden={!visible}
-      className={`fixed inset-x-0 top-0 bottom-edge z-50 flex flex-col overflow-hidden bg-base text-primary ${
+      className={`fixed inset-0 z-50 flex flex-col overflow-hidden bg-base text-primary ${
         visible ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
       style={{

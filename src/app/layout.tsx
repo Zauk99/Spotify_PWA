@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Kova",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
   },
 };
 
@@ -84,14 +84,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="bg-base text-primary">
         {/* 1. Shell principal anclado a los 4 bordes reales (evita bug 100dvh en iOS PWA) */}
-        <div className="fixed inset-x-0 top-0 bottom-edge flex flex-col overflow-hidden bg-base text-primary">
+        <div className="fixed inset-0 flex flex-col overflow-hidden bg-base text-primary">
           <main className="min-h-0 flex-1 overflow-hidden">
             {children}
           </main>
         </div>
 
         {/* 2. Dock inferior fijo al borde físico inferior (MiniPlayer + BottomNav) */}
-        <div className="pointer-events-none fixed inset-x-0 bottom-edge z-40 flex flex-col">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col">
           <div className="pointer-events-auto">
             <MiniPlayer />
           </div>
