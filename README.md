@@ -1,12 +1,14 @@
 # Kova
 
-Reproductor de música local **offline-first**, minimalista y sin anuncios. Diseñado con estética arquitectónica Hi-Fi (**Lavanda y Carbón**), privacidad 100 % en el dispositivo y optimización específica como **PWA instalable en iOS Safari, Android y escritorio**.
+Reproductor de música local **offline-first**, minimalista y sin anuncios. Diseñado con identidad visual arquitectónica Hi-Fi (**Bermellón Estudio**, contraste WCAG AAA `>= 7:1`), tipografía **Editorial / Vinilo** (`Instrument Serif`, `DM Sans` e `IBM Plex Mono`), privacidad 100 % en el dispositivo y optimización específica como **PWA instalable en iOS Safari, Android y escritorio**.
 
-![Next.js](https://img.shields.io/badge/Next.js-16.4-0B0A0F?style=flat-square&logo=next.js&logoColor=white)
+**Demo en vivo:** [https://kovaplayer.vercel.app](https://kovaplayer.vercel.app) · **Repositorio:** [https://github.com/Zauk99/kova-player](https://github.com/Zauk99/kova-player)
+
+![Next.js](https://img.shields.io/badge/Next.js-16.4-0B0A0B?style=flat-square&logo=next.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Zustand](https://img.shields.io/badge/Zustand-5-14121B?style=flat-square)
-![License: MIT](https://img.shields.io/badge/License-MIT-A78BFA?style=flat-square)
+![Zustand](https://img.shields.io/badge/Zustand-5-141213?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-E85D4A?style=flat-square)
 
 ---
 
@@ -31,9 +33,20 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
   - Playlists manuales relacionales (`trackIds: string[]`, sin duplicar binarios `Blob` en memoria ni en disco).
   - **Playlists Inteligentes por artista** (`smartRule`) resueltas dinámicamente al importar nuevas canciones.
   - Agrupación automática de **Artistas** (detectando colaboraciones `ft.` / `feat.` sin romper dúos con `&`) y **Álbumes**.
-- **Buscador instantáneo local (`/search`):** filtrado multitérmino sin tildes ni distinción de mayúsculas sobre metadatos ligeros (`TrackSummary`).
-- **Sistema de 6 temas sin parpadeo (`src/lib/theme.ts`):**
-  - Tema predeterminado **Lavanda y Carbón** (`kova`) acompañado de *Azul Medianoche*, *Verde Bosque*, *Burdeos*, *Claro Minimal* y *Papel Cálido*, sincronizando `<meta name="theme-color">` y `color-scheme` antes del primer pintado.
+- **Reanudar sesión, Favoritas e historial reciente (`src/lib/playerPersistence.ts`):**
+  - Persistencia automática de la última sesión (pista, segundo exacto, colas, `shuffle` y `repeatMode`) validada contra IndexedDB al reabrir la PWA en iOS sin disparar reproducción automática.
+  - Colección fija **Favoritas («Me gusta»)** y sección **Escuchadas recientemente** en la pantalla de Inicio.
+- **Menú contextual de canciones (`⋯`):**
+  - Panel desplegable (*Bottom Sheet*) para reproducir a continuación, añadir a la cola, marcar o quitar de Favoritas, añadir a una playlist, navegar al artista o álbum y eliminar de la biblioteca con confirmación en dos pasos.
+- **Buscador instantáneo con filtros (`/search`):**
+  - Chips de categoría (*Todo*, *Canciones*, *Artistas*, *Álbumes*, *Playlists*) y filtrado multitérmino sin tildes ni distinción de mayúsculas sobre metadatos ligeros (`TrackSummary`).
+- **Navegación 100 % local en Modo Avión:**
+  - Conmutación en cliente mediante History API entre pestañas y vistas de detalle (playlists, artistas, álbumes y favoritas) sin recargas RSC que interrumpan el audio sin conexión.
+- **Sistema de 6 temas AAA sin parpadeo (`src/lib/theme.ts`) y tipografía Editorial / Vinilo:**
+  - Tema predeterminado **Bermellón Estudio** (`kova`, contraste WCAG AAA `>= 7:1`) acompañado de *Azul Medianoche*, *Verde Bosque*, *Burdeos*, *Claro Minimal* y *Papel Cálido*, sincronizando `<meta name="theme-color">` y `color-scheme` antes del primer pintado.
+  - Tipografía **Editorial / Vinilo** con `Instrument Serif` para títulos display, `DM Sans` para interfaz e `IBM Plex Mono` para tiempos y contadores (`tabular-nums`).
+- **Onboarding PWA y Ajustes de almacenamiento:**
+  - Tarjeta de bienvenida y guía de instalación interactiva para iOS, Android y escritorio, medición de almacenamiento local (`navigator.storage.estimate()`), limpieza segura de historial y sesión, comprobación manual de actualizaciones e indicador de versión/build.
 - **Ingeniería de audio y movimiento a 60 FPS para iOS Safari:**
   - Único `HTMLAudioElement` Singleton fuera de React, sin `AudioContext` y con liberación estricta mediante `URL.revokeObjectURL()`.
   - Integración completa con pantalla de bloqueo y Dynamic Island (`navigator.mediaSession` con carátula Base64 `512×512` y controles de pista).
@@ -50,13 +63,13 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
 > **Requisito:** Para activar el Service Worker offline y la instalación PWA fuera de `localhost`, la aplicación debe servirse bajo **HTTPS**.
 
 ### En iOS / iPadOS (Safari)
-1. Abre la URL de Kova en **Safari**.
+1. Abre [https://kovaplayer.vercel.app](https://kovaplayer.vercel.app) en **Safari**.
 2. Toca el icono **Compartir** en la barra del navegador.
 3. Selecciona **Añadir a pantalla de inicio** y confirma con **Añadir**.
 4. Abre **Kova** desde tu pantalla de inicio e importa tus archivos desde la app *Archivos*.
 
 ### En Android (Chrome)
-1. Abre la URL de Kova en **Google Chrome**.
+1. Abre [https://kovaplayer.vercel.app](https://kovaplayer.vercel.app) en **Google Chrome**.
 2. Toca el menú de tres puntos (`⋮`) en la esquina superior derecha.
 3. Pulsa **Instalar aplicación** (o **Añadir a pantalla de inicio**).
 
@@ -72,7 +85,7 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
 | :--- | :--- |
 | Framework | Next.js 16 (App Router + `cacheComponents: true`) |
 | Lenguaje | TypeScript 5 (`strict: true`) |
-| Estilos | Tailwind CSS 4 + Design Tokens CSS (`data-theme`) |
+| Estilos y tipografía | Tailwind CSS 4 + Design Tokens CSS (`data-theme`) + `Instrument Serif` / `DM Sans` / `IBM Plex Mono` |
 | Estado de reproducción | Zustand 5 (solo IDs y `TrackSummary`, cero `Blob` en memoria React) |
 | Persistencia local | IndexedDB transaccional vía `idb` 8 |
 | PWA / Offline | Service Worker autogenerado (`kova-cache-<build>`) + aviso de actualización controlada |
@@ -100,6 +113,8 @@ npm run build
 
 ¿Has encontrado un error o tienes una sugerencia? Abre una incidencia en GitHub:
 
+- **Demo:** [https://kovaplayer.vercel.app](https://kovaplayer.vercel.app)
+- **Repositorio:** [https://github.com/Zauk99/kova-player](https://github.com/Zauk99/kova-player)
 - **Issues:** [https://github.com/Zauk99/kova-player/issues](https://github.com/Zauk99/kova-player/issues)
 
 ---
