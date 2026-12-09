@@ -75,7 +75,7 @@ export default function InstallGuideModal({ open, onClose }: InstallGuideModalPr
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[110] flex items-end justify-center p-4 sm:items-center"
+      className="fixed inset-x-0 top-0 bottom-edge z-[110] flex items-end justify-center p-4 sm:items-center"
       role="presentation"
     >
       <div

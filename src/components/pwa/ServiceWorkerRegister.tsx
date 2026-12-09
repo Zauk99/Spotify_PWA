@@ -126,8 +126,8 @@ export default function ServiceWorkerRegister() {
       }`}
       style={{
         bottom: hasTrack
-          ? 'calc(8.75rem + max(0px, env(safe-area-inset-bottom) - 12px))'
-          : 'calc(4.75rem + max(0px, env(safe-area-inset-bottom) - 12px))',
+          ? 'calc(8.75rem + max(0px, env(safe-area-inset-bottom) - 12px) - var(--vp-short))'
+          : 'calc(4.75rem + max(0px, env(safe-area-inset-bottom) - 12px) - var(--vp-short))',
         opacity: visible ? 1 : 0,
         transform: visible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 8px, 0)',
       }}

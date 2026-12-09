@@ -49,6 +49,10 @@
 - **Próximas tareas pendientes (Fase 10):** Sleep Timer, edición de metadatos, gestos 60 FPS y backup JSON.
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-09 — Fix de franja inferior en iOS 26 PWA standalone (`--vp-short` / `bottom-edge`):**
+  - `src/app/globals.css`: definida `--vp-short: 0px` por defecto y `--vp-short: clamp(0px, calc(100lvh - 100dvh), 72px)` solo bajo `@media (display-mode: standalone)` (acotada para que el teclado virtual no la dispare) junto a la utilidad Tailwind 4 `@utility bottom-edge { bottom: calc(var(--vp-short) * -1); }`.
+  - `src/app/layout.tsx`, `FullScreenPlayer.tsx`, `QueueSheet.tsx`, `SettingsSheet.tsx`, `TrackActionSheet.tsx`, `AddTracksSheet.tsx`, `PlaylistModal.tsx` e `InstallGuideModal.tsx`: sustituidos `inset-0` / `bottom-0` en contenedores `position: fixed` por `inset-x-0 top-0 bottom-edge` y `bottom-edge` para anclar shell, dock y capas al borde físico inferior en iOS 26 standalone sin afectar al modo navegador ni a la altura/padding de `BottomNav`.
+  - `src/components/pwa/ServiceWorkerRegister.tsx` y `src/components/library/StatusToast.tsx`: restado `- var(--vp-short)` en el cálculo de `bottom` para mantener banner y toast alineados sobre el dock.
 - **2026-12-09 — Tema "Bermellón Estudio" (contraste AAA), tipografía Editorial / Vinilo y preview social (`og:image`):**
   - `src/app/globals.css`, `src/lib/theme.ts`, `public/manifest.json` y `public/icons/icon.svg`: tema por defecto `kova` actualizado a **Bermellón Estudio** (`#0B0A0B`, `#141213`, `#1C191A`, `#211D1F`, `#E85D4A`, `#F5F3F0`, `#C2BCB9`, `rgba(245, 243, 240, 0.09)`) y ajuste de `--text-secondary` en `navy`, `forest`, `burgundy` y `warm` para garantizar contraste WCAG AAA (`>= 7:1`) sobre sus fondos.
   - `src/app/layout.tsx`, `src/app/globals.css`, `HomeView.tsx`, `LibraryHeader.tsx` y `CollectionDetailView.tsx`: eliminados `Geist` y `Geist_Mono`; configuradas `Instrument_Serif` (`--font-display`), `DM_Sans` (`--font-sans`) e `IBM_Plex_Mono` (`--font-mono`) en `<html>`, `@theme inline`, `h1` (`font-display font-normal text-3xl`) y `.tabular-nums`.

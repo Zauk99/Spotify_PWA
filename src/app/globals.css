@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+:root {
+  --vp-short: 0px;
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --vp-short: clamp(0px, calc(100lvh - 100dvh), 72px);
+  }
+}
+
+@utility bottom-edge {
+  bottom: calc(var(--vp-short) * -1);
+}
+
 /* ─── Sistema de 6 temas semánticos (oscuros, tintados y claros) ─── */
 :root,
 [data-theme="kova"] {

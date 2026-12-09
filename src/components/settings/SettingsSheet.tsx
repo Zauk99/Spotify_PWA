@@ -52,7 +52,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   return createPortal(
     <div
       aria-hidden={!open}
-      className={`fixed inset-0 z-[100] flex items-end justify-center sm:items-center ${
+      className={`fixed inset-x-0 top-0 bottom-edge z-[100] flex items-end justify-center sm:items-center ${
         open ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >

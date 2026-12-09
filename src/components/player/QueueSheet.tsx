@@ -66,7 +66,7 @@ export default function QueueSheet() {
   return (
     <div
       aria-hidden={!isQueueOpen}
-      className={`fixed inset-0 z-[60] ${isQueueOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      className={`fixed inset-x-0 top-0 bottom-edge z-[60] ${isQueueOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
       <div
         onClick={() => setQueueOpen(false)}
