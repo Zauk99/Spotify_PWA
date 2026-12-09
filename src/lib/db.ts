@@ -143,17 +143,37 @@ export async function updateTrackMetadata(
     throw new Error('El título de la canción es obligatorio.');
   }
 
+  const nextArtist = updates.artist.trim();
+  const nextAlbum = updates.album.trim();
+  const coverUnchanged = updates.coverBlob === undefined;
+
+  // Evita reescribir el registro (y su audioBlob) si no hubo cambios reales.
+  if (
+    coverUnchanged &&
+    existing.title === nextTitle &&
+    existing.artist === nextArtist &&
+    existing.album === nextAlbum
+  ) {
+    await tx.done;
+    return toMetadata(existing);
+  }
+
+  // Preserva la referencia original de audioBlob sin clonarla ni alterarla.
   const updated: TrackRecord = {
-    ...existing,
+    id: existing.id,
     title: nextTitle,
-    artist: updates.artist.trim(),
-    album: updates.album.trim(),
+    artist: nextArtist,
+    album: nextAlbum,
+    duration: existing.duration,
+    audioBlob: existing.audioBlob,
+    contentHash: existing.contentHash,
+    createdAt: existing.createdAt,
   };
 
-  if (updates.coverBlob === null) {
-    delete updated.coverBlob;
-  } else if (updates.coverBlob instanceof Blob) {
+  if (updates.coverBlob instanceof Blob) {
     updated.coverBlob = updates.coverBlob;
+  } else if (updates.coverBlob !== null && existing.coverBlob) {
+    updated.coverBlob = existing.coverBlob;
   }
 
   await store.put(updated);
@@ -367,6 +387,26 @@ export async function removeTrackFromPlaylist(playlistId: string, trackId: strin
     await store.put({
       ...playlist,
       trackIds: playlist.trackIds.filter((id) => id !== trackId),
+    });
+  }
+
+  await tx.done;
+}
+
+/** Persiste el orden actualizado de `trackIds` en una playlist manual. */
+export async function reorderPlaylistTracks(
+  playlistId: string,
+  trackIds: string[],
+): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction('playlists', 'readwrite');
+  const store = tx.objectStore('playlists');
+  const playlist = await store.get(playlistId);
+
+  if (playlist && !playlist.smartRule) {
+    await store.put({
+      ...playlist,
+      trackIds: [...trackIds],
     });
   }
 

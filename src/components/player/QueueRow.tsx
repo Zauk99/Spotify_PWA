@@ -1,7 +1,9 @@
 'use client';
 
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import type { ButtonHTMLAttributes } from 'react';
+import { X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
+import DragHandle from '@/components/ui/DragHandle';
 import TrackCover from './TrackCover';
 
 interface QueueRowProps {
@@ -9,9 +11,8 @@ interface QueueRowProps {
   track?: TrackSummary;
   onPlay: () => void;
   onRemove?: () => void;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
-  reorderable?: boolean;
+  dragHandleProps?: ButtonHTMLAttributes<HTMLButtonElement>;
+  isDragging?: boolean;
 }
 
 const ICON_BTN =
@@ -22,17 +23,28 @@ export default function QueueRow({
   track,
   onPlay,
   onRemove,
-  onMoveUp,
-  onMoveDown,
-  reorderable = false,
+  dragHandleProps,
+  isDragging = false,
 }: QueueRowProps) {
   const title = track?.title ?? 'canción';
 
   return (
-    <li className="flex items-center">
+    <li
+      className={`flex items-center select-none ${
+        isDragging
+          ? 'relative z-20 rounded-xl border border-[var(--accent)] bg-[var(--bg-elevated)] px-1'
+          : ''
+      }`}
+    >
+      {dragHandleProps && (
+        <DragHandle label={`Reordenar ${title}`} {...dragHandleProps} />
+      )}
+
       <button
         type="button"
-        onClick={onPlay}
+        onClick={() => {
+          if (!isDragging) onPlay();
+        }}
         className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-1.5 text-left active:opacity-75"
       >
         <TrackCover trackId={trackId} className="h-10 w-10 rounded-lg border border-border-subtle" />
@@ -43,29 +55,6 @@ export default function QueueRow({
           <p className="truncate text-xs text-muted">{track?.artist ?? ''}</p>
         </div>
       </button>
-
-      {reorderable && (
-        <>
-          <button
-            type="button"
-            onClick={onMoveUp}
-            disabled={!onMoveUp}
-            aria-label={`Subir ${title} en la cola`}
-            className={ICON_BTN}
-          >
-            <ChevronUp size={20} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onMoveDown}
-            disabled={!onMoveDown}
-            aria-label={`Bajar ${title} en la cola`}
-            className={ICON_BTN}
-          >
-            <ChevronDown size={20} aria-hidden="true" />
-          </button>
-        </>
-      )}
 
       {onRemove && (
         <button

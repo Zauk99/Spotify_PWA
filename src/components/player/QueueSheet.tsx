@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { getTrackSummariesBatch } from '@/lib/db';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
+import { useDragReorder } from '@/hooks/useDragReorder';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import QueueRow from './QueueRow';
 import TrackCover from './TrackCover';
@@ -30,12 +31,33 @@ export default function QueueSheet() {
 
   const setQueueOpen = usePlayerStore((s) => s.setQueueOpen);
   const removeFromQueue = usePlayerStore((s) => s.removeFromQueue);
-  const reorderQueue = usePlayerStore((s) => s.reorderQueue);
+  const reorderUserQueue = usePlayerStore((s) => s.reorderUserQueue);
+  const reorderContextQueue = usePlayerStore((s) => s.reorderContextQueue);
   const clearUserQueue = usePlayerStore((s) => s.clearUserQueue);
   const playFromQueue = usePlayerStore((s) => s.playFromQueue);
 
   const [metaMap, setMetaMap] = useState<Record<string, TrackSummary>>({});
   const visibleContext = useMemo(() => contextQueue.slice(0, MAX_CONTEXT_ITEMS), [contextQueue]);
+
+  const {
+    listRef: userListRef,
+    draggingIndex: userDraggingIndex,
+    getHandleProps: getUserHandleProps,
+  } = useDragReorder({
+    itemCount: userQueue.length,
+    enabled: userQueue.length > 1,
+    onReorder: reorderUserQueue,
+  });
+
+  const {
+    listRef: contextListRef,
+    draggingIndex: contextDraggingIndex,
+    getHandleProps: getContextHandleProps,
+  } = useDragReorder({
+    itemCount: visibleContext.length,
+    enabled: visibleContext.length > 1,
+    onReorder: reorderContextQueue,
+  });
 
   useEffect(() => {
     if (!isQueueOpen) return;
@@ -134,19 +156,16 @@ export default function QueueSheet() {
             {userQueue.length === 0 ? (
               <p className="py-2 text-xs text-muted">Sin canciones añadidas manualmente</p>
             ) : (
-              <ul className="divide-y divide-border-subtle">
+              <ul ref={userListRef} className="touch-pan-y divide-y divide-border-subtle">
                 {stableKeys(userQueue, 'u').map((key, idx) => (
                   <QueueRow
                     key={key}
                     trackId={userQueue[idx]}
                     track={metaMap[userQueue[idx]]}
-                    reorderable={userQueue.length > 1}
+                    dragHandleProps={userQueue.length > 1 ? getUserHandleProps(idx) : undefined}
+                    isDragging={userDraggingIndex === idx}
                     onPlay={() => void playFromQueue('user', idx)}
                     onRemove={() => removeFromQueue(idx)}
-                    onMoveUp={idx > 0 ? () => reorderQueue(idx, idx - 1) : undefined}
-                    onMoveDown={
-                      idx < userQueue.length - 1 ? () => reorderQueue(idx, idx + 1) : undefined
-                    }
                   />
                 ))}
               </ul>
@@ -160,12 +179,16 @@ export default function QueueSheet() {
             {visibleContext.length === 0 ? (
               <p className="py-2 text-xs text-muted">No hay más canciones en este contexto</p>
             ) : (
-              <ul className="divide-y divide-border-subtle">
-                {visibleContext.map((id, idx) => (
+              <ul ref={contextListRef} className="touch-pan-y divide-y divide-border-subtle">
+                {stableKeys(visibleContext, 'c').map((key, idx) => (
                   <QueueRow
-                    key={`c-${id}-${idx}`}
-                    trackId={id}
-                    track={metaMap[id]}
+                    key={key}
+                    trackId={visibleContext[idx]}
+                    track={metaMap[visibleContext[idx]]}
+                    dragHandleProps={
+                      visibleContext.length > 1 ? getContextHandleProps(idx) : undefined
+                    }
+                    isDragging={contextDraggingIndex === idx}
                     onPlay={() => void playFromQueue('context', idx)}
                   />
                 ))}

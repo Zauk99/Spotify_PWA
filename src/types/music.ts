@@ -139,8 +139,12 @@ export interface PlayerActions {
   removeFromQueue: (index: number) => void;
   /** Vacía por completo userQueue. */
   clearUserQueue: () => void;
-  /** Reordena userQueue moviendo un elemento. */
+  /** Reordena userQueue moviendo un elemento (alias de reorderUserQueue). */
   reorderQueue: (fromIndex: number, toIndex: number) => void;
+  /** Reordena userQueue moviendo un elemento sin afectar a la pista activa. */
+  reorderUserQueue: (fromIndex: number, toIndex: number) => void;
+  /** Reordena las próximas pistas de contextQueue sin tocar currentTrackId. */
+  reorderContextQueue: (fromIndex: number, toIndex: number) => void;
   /** Salta y reproduce una pista directamente desde userQueue o contextQueue. */
   playFromQueue: (source: 'user' | 'context', index: number) => Promise<void>;
   /** Carga una playlist/álbum como contexto de reproducción. */

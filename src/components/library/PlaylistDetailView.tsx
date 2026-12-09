@@ -9,12 +9,15 @@ import {
   getPlaylist,
   getTrackIdsWithCover,
   removeTrackFromPlaylist,
+  reorderPlaylistTracks,
   resolvePlaylistTracks,
 } from '@/lib/db';
 import { initAudioController } from '@/lib/audioController';
 import { navigateTo } from '@/lib/navigation';
+import { useDragReorder } from '@/hooks/useDragReorder';
 import { useStatusToast } from '@/hooks/useStatusToast';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import DragHandle from '@/components/ui/DragHandle';
 import AddTracksSheet from './AddTracksSheet';
 import PlaylistHeader from './PlaylistHeader';
 import PlaylistModal from './PlaylistModal';
@@ -100,6 +103,40 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
     navigateTo('/library', { replace: true });
   };
 
+  const canReorder = Boolean(playlist && !playlist.smartRule && tracks.length > 1);
+
+  const handleReorderTracks = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (!playlist || playlist.smartRule) return;
+      const nextIds = tracks.map((t) => t.id);
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= nextIds.length ||
+        toIndex >= nextIds.length
+      ) {
+        return;
+      }
+      const [moved] = nextIds.splice(fromIndex, 1);
+      nextIds.splice(toIndex, 0, moved);
+
+      setPlaylist((prev) => (prev ? { ...prev, trackIds: nextIds } : prev));
+      void reorderPlaylistTracks(playlist.id, nextIds).catch((err) => {
+        console.error('[PlaylistDetailView] Error guardando orden:', err);
+        showToast('No se pudo guardar el orden');
+        void refreshPlaylist();
+      });
+    },
+    [playlist, refreshPlaylist, showToast, tracks],
+  );
+
+  const { listRef, draggingIndex, getHandleProps } = useDragReorder({
+    itemCount: tracks.length,
+    enabled: canReorder,
+    onReorder: handleReorderTracks,
+  });
+
   if (loading) {
     return (
       <div className="p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-sm text-muted">
@@ -150,21 +187,34 @@ export default function PlaylistDetailView({ playlistId }: { playlistId: string 
             : 'Esta playlist aún no tiene canciones. Pulsa "Añadir canciones" para empezar.'}
         </p>
       ) : (
-        <ul className="touch-pan-y divide-y divide-border-subtle">
-          {tracks.map((track, index) => (
-            <li key={track.id}>
-              <TrackRow
-                track={track}
-                onPlay={() => handlePlay(index)}
-                onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)}
-                onNotify={(msg) => {
-                  showToast(msg);
-                  void refreshPlaylist();
-                }}
-                onRemove={isSmart ? undefined : (id) => void handleRemoveTrack(id)}
-              />
-            </li>
-          ))}
+        <ul ref={listRef} className="touch-pan-y divide-y divide-border-subtle">
+          {tracks.map((track, index) => {
+            const isDragging = draggingIndex === index;
+            return (
+              <li key={track.id} className={isDragging ? 'relative z-20' : undefined}>
+                <TrackRow
+                  track={track}
+                  isDragging={isDragging}
+                  dragHandle={
+                    canReorder ? (
+                      <DragHandle
+                        label={`Reordenar ${track.title}`}
+                        className="-ml-2"
+                        {...getHandleProps(index)}
+                      />
+                    ) : undefined
+                  }
+                  onPlay={() => handlePlay(index)}
+                  onQueued={(t) => showToast(`Añadida a la cola: ${t.title}`)}
+                  onNotify={(msg) => {
+                    showToast(msg);
+                    void refreshPlaylist();
+                  }}
+                  onRemove={isSmart ? undefined : (id) => void handleRemoveTrack(id)}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
 

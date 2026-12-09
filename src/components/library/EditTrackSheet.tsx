@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ImagePlus, Music2, Trash2, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { getTrackCover, updateTrackMetadata } from '@/lib/db';
-import { updateMediaSession } from '@/lib/audioController';
+import { markMetadataWriteStart, refreshActiveTrackMetadata } from '@/lib/audioController';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 export const TRACK_UPDATED_EVENT = 'kova:track-updated';
@@ -34,15 +34,20 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
   const [existingCover, setExistingCover] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<{ blob: Blob; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const dialogRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const close = useCallback(() => {
+  const forceClose = useCallback(() => {
     setEntered(false);
     window.setTimeout(onClose, CLOSE_MS);
   }, [onClose]);
+
+  const requestClose = useCallback(() => {
+    if (isSaving) return;
+    forceClose();
+  }, [forceClose, isSaving]);
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -53,7 +58,7 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
       dialogRef.current?.focus({ preventScroll: true });
     });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) close();
+      if (e.key === 'Escape' && !isSaving) forceClose();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -62,7 +67,7 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
       document.body.style.overflow = prevOverflow;
       previousFocus?.focus?.({ preventScroll: true });
     };
-  }, [close, saving]);
+  }, [forceClose, isSaving]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,19 +119,23 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (isSaving) return;
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setError('El título es obligatorio.');
       return;
     }
 
-    setSaving(true);
+    setIsSaving(true);
     setError(null);
 
     try {
       const coverUpdate =
         coverMode === 'replace' ? selectedCover : coverMode === 'remove' ? null : undefined;
+
+      // Protege la pista activa contra un evento `error`/`ended` espurio de WebKit al escribir en IDB.
+      markMetadataWriteStart(track.id);
+
       const updatedMeta = await updateTrackMetadata(track.id, {
         title: trimmedTitle,
         artist: artist.trim() || 'Artista desconocido',
@@ -140,7 +149,7 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
       const store = usePlayerStore.getState();
       store.applyTrackMetadataUpdate(summary);
       if (store.currentTrackId === track.id) {
-        updateMediaSession(updatedMeta);
+        refreshActiveTrackMetadata(updatedMeta);
       }
 
       const coverChanged = coverMode !== 'keep';
@@ -151,17 +160,17 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
       );
 
       onNotify?.('Metadatos actualizados');
-      close();
+      forceClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
-      setSaving(false);
+      setIsSaving(false);
     }
   };
 
   return createPortal(
     <div className="fixed inset-0 z-[110]" onClick={(e) => e.stopPropagation()}>
       <div
-        onClick={() => !saving && close()}
+        onClick={requestClose}
         className="absolute inset-0 touch-none overscroll-none bg-black/65 transition-opacity duration-300"
         style={{ opacity: entered ? 1 : 0 }}
       />
@@ -177,14 +186,16 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
-          <h3 className="truncate text-base font-semibold">Editar metadatos</h3>
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3 text-[var(--text-primary)]">
+          <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
+            Editar metadatos
+          </h3>
           <button
             type="button"
-            disabled={saving}
-            onClick={close}
+            disabled={isSaving}
+            onClick={requestClose}
             aria-label="Cerrar edición"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-muted active:bg-surface-hover active:text-primary"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] active:bg-[var(--bg-surface-hover)] active:text-[var(--text-primary)] disabled:opacity-40"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -213,9 +224,9 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
               />
               <button
                 type="button"
-                disabled={saving}
+                disabled={isSaving}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-elevated px-3 text-xs font-medium text-primary active:bg-surface-hover"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-elevated px-3 text-xs font-medium text-[var(--text-primary)] active:bg-surface-hover disabled:opacity-50"
               >
                 <ImagePlus size={16} aria-hidden="true" />
                 <span>Cambiar carátula</span>
@@ -223,12 +234,12 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
               {previewUrl && (
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={isSaving}
                   onClick={() => {
                     setSelectedCover(null);
                     setCoverMode('remove');
                   }}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-medium text-muted active:bg-surface-hover active:text-red-400"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] active:bg-surface-hover active:text-red-400 disabled:opacity-50"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                   <span>Quitar carátula</span>
@@ -237,37 +248,40 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
             </div>
           </div>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
             <span>Título *</span>
             <input
               type="text"
               required
+              disabled={isSaving}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Título de la canción"
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-primary outline-none focus:border-[var(--accent)]"
+              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-60"
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
             <span>Artista</span>
             <input
               type="text"
+              disabled={isSaving}
               value={artist}
               onChange={(e) => setArtist(e.target.value)}
               placeholder="Artista desconocido"
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-primary outline-none focus:border-[var(--accent)]"
+              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-60"
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
             <span>Álbum</span>
             <input
               type="text"
+              disabled={isSaving}
               value={album}
               onChange={(e) => setAlbum(e.target.value)}
               placeholder="Álbum (opcional)"
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-primary outline-none focus:border-[var(--accent)]"
+              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-elevated px-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-60"
             />
           </label>
 
@@ -276,18 +290,18 @@ export default function EditTrackSheet({ track, onClose, onNotify }: EditTrackSh
           <div className="mt-1 flex items-center gap-2">
             <button
               type="button"
-              disabled={saving}
-              onClick={close}
-              className="min-h-[48px] flex-1 rounded-xl border border-[var(--border-subtle)] text-sm font-medium text-primary active:bg-surface-hover disabled:opacity-50"
+              disabled={isSaving}
+              onClick={requestClose}
+              className="min-h-[48px] flex-1 rounded-xl border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] active:bg-surface-hover disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={saving || title.trim().length === 0}
+              disabled={isSaving || title.trim().length === 0}
               className="min-h-[48px] flex-1 rounded-xl bg-[var(--accent)] text-sm font-semibold text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
             >
-              {saving ? 'Guardando…' : 'Guardar'}
+              {isSaving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>
         </form>

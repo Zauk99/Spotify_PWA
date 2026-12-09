@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { Heart, ListPlus, MoreHorizontal, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -15,11 +15,15 @@ interface TrackRowProps {
   onRemove?: (trackId: string) => void;
   /** Mensaje breve (toast) tras acciones del menú contextual. */
   onNotify?: (message: string) => void;
+  /** Tirador opcional para reordenar (solo en playlists manuales). */
+  dragHandle?: ReactNode;
+  /** Desactiva Swipe to Queue y clic mientras la fila se arrastra. */
+  isDragging?: boolean;
 }
 
 const SWIPE_TRIGGER_PX = 56;
 const SWIPE_MAX_PX = 72;
-const DEADZONE_PX = 6;
+const DEADZONE_PX = 10;
 
 function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
@@ -38,7 +42,15 @@ function computeElasticOffset(rawDeltaX: number): number {
   return Math.min(SWIPE_MAX_PX, elastic);
 }
 
-export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }: TrackRowProps) {
+export default function TrackRow({
+  track,
+  onPlay,
+  onQueued,
+  onRemove,
+  onNotify,
+  dragHandle,
+  isDragging = false,
+}: TrackRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [override, setOverride] = useState<TrackSummary | null>(null);
   const [coverVersion, setCoverVersion] = useState(0);
@@ -72,13 +84,16 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
   const applyTransform = (x: number, withTransition: boolean) => {
     const el = rowRef.current;
     if (!el) return;
+    el.style.willChange = 'transform';
     el.style.transition = withTransition ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
     el.style.transform = `translate3d(${x}px, 0, 0)`;
-    el.style.willChange = withTransition ? 'auto' : 'transform';
+    if (!withTransition && x === 0) {
+      el.style.willChange = 'auto';
+    }
   };
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
+    if (isDragging || e.touches.length !== 1) return;
     const touch = e.touches[0];
     startXRef.current = touch.clientX;
     startYRef.current = touch.clientY;
@@ -88,7 +103,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
   };
 
   const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
+    if (isDragging || e.touches.length !== 1) return;
     const touch = e.touches[0];
     const deltaX = touch.clientX - startXRef.current;
     const deltaY = touch.clientY - startYRef.current;
@@ -128,8 +143,12 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
 
     if (wasHorizontal) {
       if (shouldTrigger && currentOffset >= SWIPE_TRIGGER_PX) {
-        addToQueue(track.id);
-        onQueued?.(track);
+        addToQueue(displayTrack.id);
+        if (onQueued) {
+          onQueued(displayTrack);
+        } else {
+          onNotify?.(`Añadida a la cola: ${displayTrack.title}`);
+        }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
           navigator.vibrate(10);
         }
@@ -139,25 +158,36 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
   };
 
   const handleRowClick = () => {
+    if (isDragging) return;
     if (didSwipeRef.current) {
       didSwipeRef.current = false;
       return;
     }
-    onPlay(track.id);
+    onPlay(displayTrack.id);
   };
 
   const handleQueueButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    addToQueue(track.id);
-    onQueued?.(track);
+    addToQueue(displayTrack.id);
+    if (onQueued) {
+      onQueued(displayTrack);
+    } else {
+      onNotify?.(`Añadida a la cola: ${displayTrack.title}`);
+    }
   };
 
   return (
-    <div className="relative overflow-hidden select-none">
+    <div
+      className={`relative overflow-hidden select-none ${
+        isDragging
+          ? 'rounded-xl border border-[var(--accent)] bg-[var(--bg-elevated)]'
+          : ''
+      }`}
+    >
       {/* Fondo de acento revelado al deslizar hacia la derecha (Swipe to Queue) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 flex items-center bg-accent pl-5 text-accent-foreground"
+        className="absolute inset-0 flex items-center bg-[var(--accent)] pl-5 text-[var(--accent-foreground)]"
       >
         <ListPlus
           size={22}
@@ -175,15 +205,24 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onPlay(track.id);
+            onPlay(displayTrack.id);
           }
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={() => finishSwipe(true)}
         onTouchCancel={() => finishSwipe(false)}
-        className="relative flex min-h-[60px] w-full items-center gap-3 bg-base px-4 py-2 active:bg-surface-hover"
+        onTransitionEnd={() => {
+          const el = rowRef.current;
+          if (el && directionRef.current === null && offsetRef.current === 0) {
+            el.style.willChange = 'auto';
+          }
+        }}
+        className={`relative flex min-h-[60px] w-full touch-pan-y items-center gap-3 px-4 py-2 ${
+          isDragging ? 'bg-[var(--bg-elevated)]' : 'bg-base active:bg-surface-hover'
+        }`}
       >
+        {dragHandle}
         <TrackCover
           key={`${displayTrack.id}-${coverVersion}`}
           trackId={displayTrack.id}

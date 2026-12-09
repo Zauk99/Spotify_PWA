@@ -41,14 +41,19 @@
 - [ ] **Fase 10 (En progreso):**
   - [x] **Sleep Timer:** Temporizador de apagado automático seguro para pantalla bloqueada en iOS (minutos prefijados y «Al terminar esta canción»).
   - [x] **Edición de metadatos:** Editar título, artista, álbum y carátula directamente en IndexedDB sin alterar `audioBlob`, con sincronización instantánea en UI y `MediaSession`.
-  - [ ] **Gestos 60 FPS:** Ampliación de gestos táctiles fluidos acelerados por GPU en reproductor y listas.
+  - [x] **Gestos 60 FPS:** Ampliación de gestos táctiles fluidos acelerados por GPU en reproductor y listas (*Swipe to Queue* y *Drag to Reorder* en cola y playlists manuales).
   - [ ] **Backup JSON:** Exportación e importación local en JSON de playlists, favoritos y metadatos.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Estado actual:** Kova (`v0.1.0`) con Sleep Timer (iOS lock-screen safe) y edición local de metadatos/carátula operativos.
-- **Próximas tareas pendientes (Fase 10):** Gestos 60 FPS y backup JSON.
+- **Estado actual:** Kova (`v0.1.0`) con Sleep Timer, edición de metadatos blindada ante WebKit y gestos 60 FPS (*Swipe to Queue* + *Drag to Reorder*) operativos.
+- **Próximas tareas pendientes (Fase 10):** Backup JSON.
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-10 — Parches 3A (Edición de metadatos sin salto de pista y contraste AAA) y Gestos 3B a 60 FPS (*Swipe to Queue* + *Drag to Reorder*):**
+  - `src/components/library/EditTrackSheet.tsx`: contraste AAA explícito (`text-[var(--text-primary)]` sobre `var(--bg-surface)`) en la cabecera y título `"Editar metadatos"`, estado `isSaving` que muestra `"Guardando..."`, deshabilita campos/botones y bloquea el cierre accidental (backdrop, `Escape` y botones) hasta finalizar la escritura.
+  - `src/lib/db.ts`, `src/lib/audioController.ts` y `src/store/usePlayerStore.ts`: `updateTrackMetadata()` preserva la referencia de `audioBlob` sin reescribir si no hay cambios reales; `audioController.ts` añade `markMetadataWriteStart()` y `refreshActiveTrackMetadata()` para refrescar únicamente `navigator.mediaSession.metadata` sin tocar `audio.src`/`currentObjectUrl`/`audio.load()` y proteger la pista activa frente a eventos `error` o `ended` prematuros de WebKit (recuperando el `ObjectURL` en el mismo segundo en lugar de saltar a la siguiente canción).
+  - `src/components/library/TrackRow.tsx`: refinado *Swipe to Queue* a 60 FPS con detección de eje dominante en `10px`, `touch-action: pan-y`, desplazamiento elástico GPU `translate3d` hasta `72px` (umbral `56px`, fondo `var(--accent)` e icono `var(--accent-foreground)`), limpieza de `will-change` al finalizar la transición y aislamiento total respecto al arrastre.
+  - `src/components/ui/DragHandle.tsx` (nuevo), `src/hooks/useDragReorder.ts` (nuevo), `src/types/music.ts`, `src/store/usePlayerStore.ts`, `src/components/player/QueueRow.tsx`, `src/components/player/QueueSheet.tsx`, `src/components/library/PlaylistDetailView.tsx` y `src/lib/db.ts`: añadido *Drag to Reorder* nativo con Pointer Events (`translate3d(0, deltaY, 0) scale(1.01)`, `DragHandle` de `44×44px` con `touch-action: none` y `select-none`, elevación con `var(--bg-elevated)` y borde `var(--accent)`), `reorderUserQueue` / `reorderContextQueue` en `QueueSheet` (sin tocar `currentTrackId`) y reordenamiento persistido en IndexedDB (`reorderPlaylistTracks`) únicamente en playlists manuales (`PlaylistDetailView`, sin activarlo en Favoritas, artistas ni álbumes en `CollectionDetailView`).
 - **2026-12-10 — Temporizador de apagado (Sleep Timer) y Edición local de metadatos:**
   - `src/types/music.ts`, `src/store/usePlayerStore.ts` y `src/lib/audioController.ts`: añadidos `SleepTimerMode` (`'off' | 'timed' | 'end_of_track'`), `sleepTimerMode`, `sleepTimerEndAt`, `setSleepTimerMinutes()`, `setSleepTimerEndOfTrack()` y `cancelSleepTimer()`; pausa segura en pantalla bloqueada en iOS desde `timeupdate` y `ended` (deteniendo antes de `playNext()`), más `setTimeout` auxiliar en primer plano limpiado siempre al cancelar o cambiar el temporizador, sin `AudioContext` ni `GainNode`.
   - `src/components/player/SleepTimerSheet.tsx` (nuevo) y `src/components/player/FullScreenPlayer.tsx`: botón discreto de temporizador (`44×44px`) con tiempo restante en `tabular-nums` o badge `"Fin de pista"` y Bottom Sheet minimalista (**15 / 30 / 45 / 60 min**, **Al terminar esta canción** y **Desactivar**).

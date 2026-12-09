@@ -400,11 +400,42 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   reorderQueue(fromIndex: number, toIndex: number) {
+    get().reorderUserQueue(fromIndex, toIndex);
+  },
+
+  reorderUserQueue(fromIndex: number, toIndex: number) {
     set((state) => {
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= state.userQueue.length ||
+        toIndex >= state.userQueue.length
+      ) {
+        return state;
+      }
       const queue = [...state.userQueue];
       const [moved] = queue.splice(fromIndex, 1);
       queue.splice(toIndex, 0, moved);
       return { userQueue: queue };
+    });
+  },
+
+  reorderContextQueue(fromIndex: number, toIndex: number) {
+    set((state) => {
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= state.contextQueue.length ||
+        toIndex >= state.contextQueue.length
+      ) {
+        return state;
+      }
+      const queue = [...state.contextQueue];
+      const [moved] = queue.splice(fromIndex, 1);
+      queue.splice(toIndex, 0, moved);
+      return { contextQueue: queue };
     });
   },
 
