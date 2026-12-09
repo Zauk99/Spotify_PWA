@@ -25,11 +25,13 @@ function formatSize(bytes: number): string {
 
 interface StorageMaintenanceSectionProps {
   open: boolean;
+  refreshKey?: number;
   onOpenInstallGuide: () => void;
 }
 
 export default function StorageMaintenanceSection({
   open,
+  refreshKey = 0,
   onOpenInstallGuide,
 }: StorageMaintenanceSectionProps) {
   const [stats, setStats] = useState<StorageStats>({
@@ -76,7 +78,7 @@ export default function StorageMaintenanceSection({
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, refreshKey]);
 
   useEffect(() => {
     if (!feedback) return;

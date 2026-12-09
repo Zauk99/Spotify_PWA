@@ -9,7 +9,6 @@ import {
   ListEnd,
   ListMusic,
   ListPlus,
-  Pencil,
   Trash2,
   User,
 } from 'lucide-react';
@@ -24,7 +23,6 @@ import { albumHref, artistHref, navigateTo } from '@/lib/navigation';
 import { emitTrackDeleted } from '@/hooks/useTrackDeleted';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
-import EditTrackSheet from './EditTrackSheet';
 
 interface TrackActionSheetProps {
   track: TrackSummary;
@@ -61,7 +59,6 @@ function ActionItem(props: {
 export default function TrackActionSheet({ track, onClose, onNotify }: TrackActionSheetProps) {
   const [entered, setEntered] = useState(false);
   const [mode, setMode] = useState<'actions' | 'playlists'>('actions');
-  const [editing, setEditing] = useState(false);
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,7 +77,6 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
 
   // Entrada animada, bloqueo de scroll, foco y cierre con Escape.
   useEffect(() => {
-    if (editing) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -98,7 +94,7 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
       document.body.style.overflow = prevOverflow;
       previousFocus?.focus?.({ preventScroll: true });
     };
-  }, [close, editing]);
+  }, [close]);
 
   const done = (message: string) => {
     onNotify?.(message);
@@ -146,10 +142,6 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
 
   const hasAlbum = track.album.trim() !== '' && normalizeKey(track.album) !== 'album desconocido';
   const albumName = hasAlbum ? track.album : SINGLES_ALBUM_NAME;
-
-  if (editing) {
-    return <EditTrackSheet track={track} onClose={onClose} onNotify={onNotify} />;
-  }
 
   return createPortal(
     <div className="fixed inset-0 z-[100]" onClick={(e) => e.stopPropagation()}>
@@ -239,11 +231,6 @@ export default function TrackActionSheet({ track, onClose, onNotify }: TrackActi
                 }}
               />
               <ActionItem icon={<ListMusic size={20} />} label="Añadir a una playlist" onClick={openPlaylists} />
-              <ActionItem
-                icon={<Pencil size={20} />}
-                label="Editar metadatos"
-                onClick={() => setEditing(true)}
-              />
               <ActionItem
                 icon={<User size={20} />}
                 label="Ir al artista"

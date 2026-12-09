@@ -48,10 +48,7 @@ function extractAmbientColor(img: HTMLImageElement): string {
  * el color dominante oscurecido para el degradado ambiental.
  * Revoca obligatoriamente el ObjectURL al cambiar de pista o desmontar.
  */
-export function useTrackArtwork(
-  trackId: string | null,
-  revision = 0,
-): {
+export function useTrackArtwork(trackId: string | null): {
   coverUrl: string | null;
   ambientColor: string;
 } {
@@ -105,7 +102,7 @@ export function useTrackArtwork(
         objectUrl = null;
       }
     };
-  }, [trackId, revision]);
+  }, [trackId]);
 
   const isMatch = trackId !== null && loaded?.trackId === trackId;
   return {

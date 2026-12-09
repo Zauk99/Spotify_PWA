@@ -6,6 +6,7 @@ import { ArrowUpRight, Bug, Check, ShieldCheck, X } from 'lucide-react';
 import { APP_VERSION, BUILD_HASH } from '@/lib/appVersion';
 import { THEMES, applyTheme, getStoredTheme, type ThemeId } from '@/lib/theme';
 import InstallGuideModal from '@/components/pwa/InstallGuideModal';
+import BackupSection from './BackupSection';
 import StorageMaintenanceSection from './StorageMaintenanceSection';
 
 interface SettingsSheetProps {
@@ -19,6 +20,7 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [selectedTheme, setSelectedTheme] = useState<ThemeId | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [storageRefreshKey, setStorageRefreshKey] = useState(0);
 
   const activeTheme: ThemeId = selectedTheme ?? (isClient ? getStoredTheme() : 'kova');
 
@@ -150,7 +152,12 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
 
           <StorageMaintenanceSection
             open={open}
+            refreshKey={storageRefreshKey}
             onOpenInstallGuide={() => setInstallGuideOpen(true)}
+          />
+
+          <BackupSection
+            onBackupImported={() => setStorageRefreshKey((k) => k + 1)}
           />
 
           <div className="mt-6 border-t border-border-subtle pt-5">

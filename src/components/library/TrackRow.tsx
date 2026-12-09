@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { Heart, ListPlus, MoreHorizontal, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
 import TrackActionSheet from './TrackActionSheet';
-import { TRACK_UPDATED_EVENT, type TrackUpdatedDetail } from './EditTrackSheet';
 
 interface TrackRowProps {
   track: TrackSummary;
@@ -52,26 +51,10 @@ export default function TrackRow({
   isDragging = false,
 }: TrackRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [override, setOverride] = useState<TrackSummary | null>(null);
-  const [coverVersion, setCoverVersion] = useState(0);
-  const displayTrack = override?.id === track.id ? override : track;
 
-  useEffect(() => {
-    const onUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<TrackUpdatedDetail>).detail;
-      if (!detail || detail.track.id !== track.id) return;
-      setOverride(detail.track);
-      if (detail.coverChanged) {
-        setCoverVersion((v) => v + 1);
-      }
-    };
-    window.addEventListener(TRACK_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(TRACK_UPDATED_EVENT, onUpdated);
-  }, [track.id]);
-
-  const isActive = usePlayerStore((s) => s.currentTrackId === displayTrack.id);
+  const isActive = usePlayerStore((s) => s.currentTrackId === track.id);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
-  const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(displayTrack.id));
+  const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(track.id));
 
   const rowRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef(0);
@@ -143,11 +126,11 @@ export default function TrackRow({
 
     if (wasHorizontal) {
       if (shouldTrigger && currentOffset >= SWIPE_TRIGGER_PX) {
-        addToQueue(displayTrack.id);
+        addToQueue(track.id);
         if (onQueued) {
-          onQueued(displayTrack);
+          onQueued(track);
         } else {
-          onNotify?.(`Añadida a la cola: ${displayTrack.title}`);
+          onNotify?.(`Añadida a la cola: ${track.title}`);
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
           navigator.vibrate(10);
@@ -163,16 +146,16 @@ export default function TrackRow({
       didSwipeRef.current = false;
       return;
     }
-    onPlay(displayTrack.id);
+    onPlay(track.id);
   };
 
   const handleQueueButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    addToQueue(displayTrack.id);
+    addToQueue(track.id);
     if (onQueued) {
-      onQueued(displayTrack);
+      onQueued(track);
     } else {
-      onNotify?.(`Añadida a la cola: ${displayTrack.title}`);
+      onNotify?.(`Añadida a la cola: ${track.title}`);
     }
   };
 
@@ -205,7 +188,7 @@ export default function TrackRow({
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onPlay(displayTrack.id);
+            onPlay(track.id);
           }
         }}
         onTouchStart={handleTouchStart}
@@ -224,15 +207,14 @@ export default function TrackRow({
       >
         {dragHandle}
         <TrackCover
-          key={`${displayTrack.id}-${coverVersion}`}
-          trackId={displayTrack.id}
+          trackId={track.id}
           className="h-11 w-11 rounded-lg border border-border-subtle"
         />
         <div className="min-w-0 flex-1">
           <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-primary'}`}>
-            {displayTrack.title}
+            {track.title}
           </p>
-          <p className="truncate text-xs text-muted">{displayTrack.artist}</p>
+          <p className="truncate text-xs text-muted">{track.artist}</p>
         </div>
         {isFavorite && (
           <Heart size={13} fill="currentColor" className="shrink-0 text-accent" aria-label="Favorita" />
@@ -276,7 +258,7 @@ export default function TrackRow({
         )}
       </div>
       {menuOpen && (
-        <TrackActionSheet track={displayTrack} onClose={() => setMenuOpen(false)} onNotify={onNotify} />
+        <TrackActionSheet track={track} onClose={() => setMenuOpen(false)} onNotify={onNotify} />
       )}
     </div>
   );

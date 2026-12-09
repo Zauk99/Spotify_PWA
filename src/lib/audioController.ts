@@ -17,27 +17,11 @@ type PlayerStore = ReturnType<typeof usePlayerStore.getState>;
 // ─── Estado privado del módulo ──────────────────────────────────────────────
 let audio: HTMLAudioElement | null = null;
 let currentObjectUrl: string | null = null;
-let activeTrackId: string | null = null;
 let isInitialized = false;
 /** Descarta carátulas de pistas anteriores que terminen de procesarse tarde. */
 let artworkToken = 0;
 /** Timeout auxiliar en primer plano para Sleep Timer cuando la pista está pausada. */
 let sleepTimerTimeoutId: ReturnType<typeof setTimeout> | null = null;
-/**
- * Guardia anti-WebKit: al reescribir un TrackRecord en IndexedDB, Safari/WebKit
- * puede invalidar el handle de Blob en reproducción y disparar `error` o un
- * `ended` prematuro. Guardamos el instante de reproducción para recuperarnos
- * en el mismo segundo en lugar de saltar de pista.
- */
-interface MetadataWriteGuard {
-  trackId: string;
-  until: number;
-  resumeTime: number;
-  wasPlaying: boolean;
-  recovering: boolean;
-}
-let metadataWriteGuard: MetadataWriteGuard | null = null;
-const METADATA_WRITE_GUARD_MS = 6000;
 
 const ARTWORK_SIZE = 512;
 
@@ -141,83 +125,6 @@ export function scheduleSleepTimer(endAt: number): void {
   }, delay);
 }
 
-/**
- * Registra el inicio de una escritura de metadatos sobre `trackId`.
- * Si coincide con la pista activa, protege contra un evento `error` o `ended`
- * prematuro de WebKit al sobrescribir el registro en IndexedDB.
- */
-export function markMetadataWriteStart(trackId: string): void {
-  if (!audio || activeTrackId !== trackId) return;
-  metadataWriteGuard = {
-    trackId,
-    until: Date.now() + METADATA_WRITE_GUARD_MS,
-    resumeTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
-    wasPlaying: !audio.paused,
-    recovering: false,
-  };
-}
-
-/**
- * Refresca EXCLUSIVAMENTE `navigator.mediaSession.metadata` de la pista activa.
- * NUNCA reasigna `audio.src`, NUNCA revoca `currentObjectUrl`, NUNCA llama a
- * `audio.load()` y NUNCA dispara `playNext()`.
- */
-export function refreshActiveTrackMetadata(meta: TrackMetadata): void {
-  if (activeTrackId !== meta.id) return;
-  if (metadataWriteGuard && metadataWriteGuard.trackId === meta.id) {
-    metadataWriteGuard.until = Date.now() + METADATA_WRITE_GUARD_MS;
-  }
-  updateMediaSession(meta);
-}
-
-/**
- * Recupera la reproducción en el mismo segundo si WebKit invalida el ObjectURL
- * tras una escritura en IndexedDB, evitando detener o saltar a la siguiente pista.
- */
-async function recoverActiveTrackAfterMetadataWrite(): Promise<void> {
-  const guard = metadataWriteGuard;
-  if (!guard || guard.recovering || activeTrackId !== guard.trackId) return;
-  guard.recovering = true;
-
-  try {
-    const { getTrackRecord } = await import('@/lib/db');
-    const record = await getTrackRecord(guard.trackId);
-    if (!record || activeTrackId !== guard.trackId) return;
-
-    const audioEl = getAudio();
-    const currentPos = Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0;
-    const total = Number.isFinite(audioEl.duration) && audioEl.duration > 0
-      ? audioEl.duration
-      : record.duration;
-    const targetTime =
-      currentPos > 0 && currentPos < total - 1 ? Math.max(guard.resumeTime, currentPos) : guard.resumeTime;
-
-    audioEl.src = createSafeObjectUrl(record.audioBlob);
-    if (targetTime > 0) {
-      await waitForMetadata(audioEl);
-      if (activeTrackId !== guard.trackId) return;
-      const loadedTotal = Number.isFinite(audioEl.duration) ? audioEl.duration : total;
-      if (targetTime < loadedTotal - 1) {
-        audioEl.currentTime = targetTime;
-      }
-    }
-
-    if (guard.wasPlaying) {
-      await audioEl.play();
-      setPlaybackState('playing');
-      syncMediaSessionHandlers();
-    }
-    syncPositionState();
-  } catch (err) {
-    console.error('[audioController] Error recuperando pista tras edición:', err);
-    withStore((s) => s._setIsPlaying(false));
-  } finally {
-    if (metadataWriteGuard === guard) {
-      metadataWriteGuard = null;
-    }
-  }
-}
-
 // ─── Inicialización lazy ────────────────────────────────────────────────────
 
 export function initAudioController(): void {
@@ -259,20 +166,6 @@ export function initAudioController(): void {
   });
 
   audioEl.addEventListener('ended', () => {
-    const guard = metadataWriteGuard;
-    if (
-      guard &&
-      !guard.recovering &&
-      activeTrackId === guard.trackId &&
-      Date.now() <= guard.until &&
-      Number.isFinite(audioEl.duration) &&
-      audioEl.duration > 2 &&
-      guard.resumeTime < audioEl.duration - 2
-    ) {
-      void recoverActiveTrackAfterMetadataWrite();
-      return;
-    }
-
     withStore((s) => {
       const timedExpired =
         s.sleepTimerMode === 'timed' &&
@@ -289,16 +182,6 @@ export function initAudioController(): void {
   });
 
   audioEl.addEventListener('error', () => {
-    const guard = metadataWriteGuard;
-    if (
-      guard &&
-      !guard.recovering &&
-      activeTrackId === guard.trackId &&
-      Date.now() <= guard.until
-    ) {
-      void recoverActiveTrackAfterMetadataWrite();
-      return;
-    }
     console.error('[audioController] Error de reproducción:', audioEl.error);
     withStore((s) => s._setIsPlaying(false));
   });
@@ -357,8 +240,6 @@ export async function loadTrack(
 
   const audioEl = getAudio();
   audioEl.pause();
-  activeTrackId = meta.id;
-  metadataWriteGuard = null;
 
   audioEl.src = createSafeObjectUrl(audioBlob);
 
@@ -421,8 +302,6 @@ export function stopPlayback(): void {
     currentObjectUrl = null;
   }
 
-  activeTrackId = null;
-  metadataWriteGuard = null;
   artworkToken++;
   resetPositionState();
   setPlaybackState('none');

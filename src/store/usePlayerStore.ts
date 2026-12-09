@@ -64,7 +64,6 @@ const initialState: PlayerState = {
   isQueueOpen: false,
   sleepTimerMode: 'off',
   sleepTimerEndAt: null,
-  metadataVersion: 0,
 };
 
 // ─── Helpers internos ───────────────────────────────────────────────────────
@@ -575,7 +574,7 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // TEMPORIZADOR DE APAGADO (SLEEP TIMER) Y METADATOS
+  // TEMPORIZADOR DE APAGADO (SLEEP TIMER)
   // ═══════════════════════════════════════════════════════════════════════════
 
   setSleepTimerMinutes(minutes: number) {
@@ -599,13 +598,6 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
     void import('@/lib/audioController').then(({ clearSleepTimerTimeout }) => {
       clearSleepTimerTimeout();
     });
-  },
-
-  applyTrackMetadataUpdate(summary: TrackSummary) {
-    set((state) => ({
-      metadataVersion: state.metadataVersion + 1,
-      ...(state.currentTrackId === summary.id ? { currentTrackMeta: summary } : {}),
-    }));
   },
 
   // ═══════════════════════════════════════════════════════════════════════════

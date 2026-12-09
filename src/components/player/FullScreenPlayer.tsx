@@ -33,11 +33,10 @@ export default function FullScreenPlayer() {
   const toggleFavorite = usePlayerStore((s) => s.toggleFavorite);
   const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
   const sleepTimerEndAt = usePlayerStore((s) => s.sleepTimerEndAt);
-  const metadataVersion = usePlayerStore((s) => s.metadataVersion);
 
   const [timerOpen, setTimerOpen] = useState(false);
 
-  const { coverUrl, ambientColor } = useTrackArtwork(currentTrackId, metadataVersion);
+  const { coverUrl, ambientColor } = useTrackArtwork(currentTrackId);
   const visible = isFullScreenOpen && Boolean(currentTrackId);
 
 // Valor inicial determinista (0) para no leer el reloj del sistema durante el prerender

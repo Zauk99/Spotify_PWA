@@ -111,8 +111,6 @@ export interface PlayerState {
   sleepTimerMode: SleepTimerMode;
   /** Timestamp en ms en el que debe pausarse la reproducción (solo modo 'timed'). */
   sleepTimerEndAt: number | null;
-  /** Contador ligero para refrescar carátulas/metadatos editados en vistas activas. */
-  metadataVersion: number;
 }
 
 // ─── Player Actions ─────────────────────────────────────────────────────────
@@ -172,8 +170,6 @@ export interface PlayerActions {
   setSleepTimerEndOfTrack: () => void;
   /** Cancela cualquier temporizador activo. */
   cancelSleepTimer: () => void;
-  /** Refresca metadatos editados en memoria (y en la pista activa si coincide). */
-  applyTrackMetadataUpdate: (summary: TrackSummary) => void;
 
   // ── Sincronización interna (desde audioController) ──
   /** Actualiza currentTime (llamado por timeupdate del audio). */
