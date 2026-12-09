@@ -20,6 +20,8 @@ let currentObjectUrl: string | null = null;
 let isInitialized = false;
 /** Descarta carátulas de pistas anteriores que terminen de procesarse tarde. */
 let artworkToken = 0;
+/** Timeout auxiliar en primer plano para Sleep Timer cuando la pista está pausada. */
+let sleepTimerTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 const ARTWORK_SIZE = 512;
 
@@ -86,6 +88,43 @@ function resetPositionState(): void {
   }
 }
 
+export function clearSleepTimerTimeout(): void {
+  if (sleepTimerTimeoutId !== null) {
+    clearTimeout(sleepTimerTimeoutId);
+    sleepTimerTimeoutId = null;
+  }
+}
+
+function triggerSleepTimerPause(store: PlayerStore): void {
+  clearSleepTimerTimeout();
+  const audioEl = getAudio();
+  if (!audioEl.paused) {
+    audioEl.pause();
+  }
+  setPlaybackState('paused');
+  syncPositionState();
+  store.cancelSleepTimer();
+  store._setIsPlaying(false);
+}
+
+/** Programa un timeout auxiliar en primer plano (limpiando siempre el anterior). */
+export function scheduleSleepTimer(endAt: number): void {
+  clearSleepTimerTimeout();
+  const delay = Math.max(0, endAt - Date.now());
+  sleepTimerTimeoutId = setTimeout(() => {
+    sleepTimerTimeoutId = null;
+    withStore((s) => {
+      if (
+        s.sleepTimerMode === 'timed' &&
+        s.sleepTimerEndAt !== null &&
+        Date.now() >= s.sleepTimerEndAt
+      ) {
+        triggerSleepTimerPause(s);
+      }
+    });
+  }, delay);
+}
+
 // ─── Inicialización lazy ────────────────────────────────────────────────────
 
 export function initAudioController(): void {
@@ -95,7 +134,17 @@ export function initAudioController(): void {
   const audioEl = getAudio();
 
   audioEl.addEventListener('timeupdate', () => {
-    withStore((s) => s._setCurrentTime(audioEl.currentTime));
+    withStore((s) => {
+      if (
+        s.sleepTimerMode === 'timed' &&
+        s.sleepTimerEndAt !== null &&
+        Date.now() >= s.sleepTimerEndAt
+      ) {
+        triggerSleepTimerPause(s);
+        return;
+      }
+      s._setCurrentTime(audioEl.currentTime);
+    });
   });
 
   audioEl.addEventListener('loadedmetadata', () => {
@@ -117,7 +166,19 @@ export function initAudioController(): void {
   });
 
   audioEl.addEventListener('ended', () => {
-    withStore((s) => void s._onTrackEnded());
+    withStore((s) => {
+      const timedExpired =
+        s.sleepTimerMode === 'timed' &&
+        s.sleepTimerEndAt !== null &&
+        Date.now() >= s.sleepTimerEndAt;
+
+      if (s.sleepTimerMode === 'end_of_track' || timedExpired) {
+        triggerSleepTimerPause(s);
+        return;
+      }
+
+      void s._onTrackEnded();
+    });
   });
 
   audioEl.addEventListener('error', () => {
@@ -310,7 +371,7 @@ function setMediaMetadata(meta: TrackMetadata, artwork: MediaImage[]): void {
   }
 }
 
-function updateMediaSession(meta: TrackMetadata): void {
+export function updateMediaSession(meta: TrackMetadata): void {
   if (!getMediaSession()) return;
 
   const token = ++artworkToken;

@@ -62,6 +62,9 @@ const initialState: PlayerState = {
   repeatMode: 'off',
   isFullScreenOpen: false,
   isQueueOpen: false,
+  sleepTimerMode: 'off',
+  sleepTimerEndAt: null,
+  metadataVersion: 0,
 };
 
 // ─── Helpers internos ───────────────────────────────────────────────────────
@@ -538,6 +541,40 @@ export const usePlayerStore = create<PlayerState & PlayerActions>()((set, get) =
 
   setQueueOpen(open: boolean) {
     set({ isQueueOpen: open });
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // TEMPORIZADOR DE APAGADO (SLEEP TIMER) Y METADATOS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  setSleepTimerMinutes(minutes: number) {
+    if (!Number.isFinite(minutes) || minutes <= 0) return;
+    const endAt = Date.now() + Math.round(minutes * 60_000);
+    set({ sleepTimerMode: 'timed', sleepTimerEndAt: endAt });
+    void import('@/lib/audioController').then(({ scheduleSleepTimer }) => {
+      scheduleSleepTimer(endAt);
+    });
+  },
+
+  setSleepTimerEndOfTrack() {
+    set({ sleepTimerMode: 'end_of_track', sleepTimerEndAt: null });
+    void import('@/lib/audioController').then(({ clearSleepTimerTimeout }) => {
+      clearSleepTimerTimeout();
+    });
+  },
+
+  cancelSleepTimer() {
+    set({ sleepTimerMode: 'off', sleepTimerEndAt: null });
+    void import('@/lib/audioController').then(({ clearSleepTimerTimeout }) => {
+      clearSleepTimerTimeout();
+    });
+  },
+
+  applyTrackMetadataUpdate(summary: TrackSummary) {
+    set((state) => ({
+      metadataVersion: state.metadataVersion + 1,
+      ...(state.currentTrackId === summary.id ? { currentTrackMeta: summary } : {}),
+    }));
   },
 
   // ═══════════════════════════════════════════════════════════════════════════

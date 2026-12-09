@@ -1,14 +1,23 @@
 'use client';
 
-import { ChevronDown, Heart, ListMusic, Music2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronDown, Heart, ListMusic, Moon, Music2 } from 'lucide-react';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
 import { useTrackArtwork } from '@/hooks/useTrackArtwork';
 import PlayerControls from './PlayerControls';
 import SeekBar from './SeekBar';
+import SleepTimerSheet from './SleepTimerSheet';
 
 function currentTrackIdIn(ids: string[], id: string | null): boolean {
   return id !== null && ids.includes(id);
+}
+
+function formatRemaining(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export default function FullScreenPlayer() {
@@ -22,9 +31,37 @@ export default function FullScreenPlayer() {
   const setQueueOpen = usePlayerStore((s) => s.setQueueOpen);
   const isFavorite = usePlayerStore((s) => currentTrackIdIn(s.favoriteTrackIds, s.currentTrackId));
   const toggleFavorite = usePlayerStore((s) => s.toggleFavorite);
+  const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
+  const sleepTimerEndAt = usePlayerStore((s) => s.sleepTimerEndAt);
+  const metadataVersion = usePlayerStore((s) => s.metadataVersion);
 
-  const { coverUrl, ambientColor } = useTrackArtwork(currentTrackId);
+  const [timerOpen, setTimerOpen] = useState(false);
+
+  const { coverUrl, ambientColor } = useTrackArtwork(currentTrackId, metadataVersion);
   const visible = isFullScreenOpen && Boolean(currentTrackId);
+
+// Valor inicial determinista (0) para no leer el reloj del sistema durante el prerender
+const [nowMs, setNowMs] = useState(0);
+
+useEffect(() => {
+  if (sleepTimerMode !== 'timed' || sleepTimerEndAt === null) return;
+
+  // Actualiza el primer tick de forma asíncrona y luego cada segundo solo en el navegador
+  const updateNow = () => setNowMs(Date.now());
+  const initialTick = window.setTimeout(updateNow, 0);
+  const intervalId = window.setInterval(updateNow, 1000);
+
+  return () => {
+    window.clearTimeout(initialTick);
+    window.clearInterval(intervalId);
+  };
+}, [sleepTimerMode, sleepTimerEndAt]);
+
+  const remainingLabel =
+    sleepTimerMode === 'timed' && sleepTimerEndAt !== null
+      ? formatRemaining(sleepTimerEndAt - nowMs)
+      : null;
+  const isTimerActive = sleepTimerMode !== 'off';
   const { sheetRef, transitionCurve, dragHandlers } = useSheetDrag({
     isOpen: visible,
     thresholdPx: 110,
@@ -127,7 +164,26 @@ export default function FullScreenPlayer() {
           <SeekBar />
           <PlayerControls />
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setNowMs(Date.now());
+                setTimerOpen(true);
+              }}
+              aria-label="Temporizador de apagado"
+              aria-haspopup="dialog"
+              className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border bg-surface px-3 text-xs font-medium tabular-nums transition-transform active:scale-95 active:bg-surface-hover ${
+                isTimerActive
+                  ? 'border-[var(--accent)] text-[var(--accent)]'
+                  : 'border-border-subtle text-muted active:text-primary'
+              }`}
+            >
+              <Moon size={17} aria-hidden="true" />
+              {sleepTimerMode === 'timed' && remainingLabel && <span>{remainingLabel}</span>}
+              {sleepTimerMode === 'end_of_track' && <span>Fin de pista</span>}
+            </button>
+
             <button
               type="button"
               onClick={() => setQueueOpen(true)}
@@ -139,6 +195,15 @@ export default function FullScreenPlayer() {
           </div>
         </div>
       </div>
+      {timerOpen && visible && (
+        <SleepTimerSheet
+          remainingLabel={remainingLabel}
+          onClose={() => {
+            setNowMs(Date.now());
+            setTimerOpen(false);
+          }}
+        />
+      )}
     </section>
   );
 }

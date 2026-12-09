@@ -112,6 +112,55 @@ export async function addTrack(track: TrackRecord): Promise<void> {
   await db.put('tracks', track);
 }
 
+export interface TrackMetadataUpdates {
+  title: string;
+  artist: string;
+  album: string;
+  coverBlob?: Blob | null;
+}
+
+/**
+ * Actualiza únicamente `title`, `artist`, `album` y opcionalmente `coverBlob`
+ * en IndexedDB, preservando intactos `id`, `audioBlob`, `duration`, `contentHash` y `createdAt`.
+ */
+export async function updateTrackMetadata(
+  trackId: string,
+  updates: TrackMetadataUpdates,
+): Promise<TrackMetadata> {
+  const db = await getDB();
+  const tx = db.transaction('tracks', 'readwrite');
+  const store = tx.objectStore('tracks');
+  const existing = await store.get(trackId);
+
+  if (!existing) {
+    await tx.done;
+    throw new Error(`No se encontró la pista "${trackId}" en la biblioteca local.`);
+  }
+
+  const nextTitle = updates.title.trim();
+  if (!nextTitle) {
+    await tx.done;
+    throw new Error('El título de la canción es obligatorio.');
+  }
+
+  const updated: TrackRecord = {
+    ...existing,
+    title: nextTitle,
+    artist: updates.artist.trim(),
+    album: updates.album.trim(),
+  };
+
+  if (updates.coverBlob === null) {
+    delete updated.coverBlob;
+  } else if (updates.coverBlob instanceof Blob) {
+    updated.coverBlob = updates.coverBlob;
+  }
+
+  await store.put(updated);
+  await tx.done;
+  return toMetadata(updated);
+}
+
 /** Recupera el registro completo (incluido audioBlob) — SOLO al reproducir. */
 export async function getTrackRecord(id: string): Promise<TrackRecord | undefined> {
   const db = await getDB();

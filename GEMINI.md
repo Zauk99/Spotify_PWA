@@ -38,17 +38,21 @@
 - [x] **Fase 7 (Parche Offline en Modo Avión y SW Automático):** Navegación 100 % en cliente entre pestañas y apertura de playlists/colecciones sin recargas RSC, autocierre garantizado de toasts (`3000 ms`), Service Worker versionado automáticamente en build con banner de actualización controlada e indicador de versión/build en Ajustes.
 - [x] **Fase 8 (Experiencia Diaria y Onboarding PWA):** Reanudar sesión en iOS (`kova_session_v1`), Favoritos («Me gusta»), Historial reciente («Escuchadas recientemente»), Menú contextual de canciones (`⋯` con `TrackActionSheet`), Buscador con filtros por categoría, Onboarding PWA (iOS/Android/PC) y Ajustes de almacenamiento/actualizaciones.
 - [x] **Fase 9 (Pulido Visual AAA y SEO):** Paleta por defecto **Bermellón Estudio** (`--bg-base: #0B0A0B`, `--bg-surface: #141213`, `--accent: #E85D4A`, `--text-primary: #F5F3F0`, `--text-secondary: #C2BCB9`, contraste WCAG AAA `>= 7:1`), tipografía **Editorial / Vinilo** (`Instrument Serif`, `DM Sans`, `IBM Plex Mono`; sin `Geist`), `src/app/opengraph-image.tsx` y metadatos apuntando a `https://kovaplayer.vercel.app`.
-- [ ] **Fase 10 (Pendiente — Siguiente iteración):**
-  - [ ] **Sleep Timer:** Temporizador de apagado automático con pausa limpia de la reproducción.
-  - [ ] **Edición de metadatos:** Editar título, artista, álbum y carátula directamente en IndexedDB.
+- [ ] **Fase 10 (En progreso):**
+  - [x] **Sleep Timer:** Temporizador de apagado automático seguro para pantalla bloqueada en iOS (minutos prefijados y «Al terminar esta canción»).
+  - [x] **Edición de metadatos:** Editar título, artista, álbum y carátula directamente en IndexedDB sin alterar `audioBlob`, con sincronización instantánea en UI y `MediaSession`.
   - [ ] **Gestos 60 FPS:** Ampliación de gestos táctiles fluidos acelerados por GPU en reproductor y listas.
   - [ ] **Backup JSON:** Exportación e importación local en JSON de playlists, favoritos y metadatos.
 
 ## 5. Tarea Actual / Bug Pendiente
-- **Estado actual:** Kova (`v0.1.0`) publicado en `https://kovaplayer.vercel.app` con identidad **Bermellón Estudio**, tipografía **Editorial / Vinilo**, navegación 100 % offline en Modo Avión y experiencia diaria completa.
-- **Próximas tareas pendientes (Fase 10):** Sleep Timer, edición de metadatos, gestos 60 FPS y backup JSON.
+- **Estado actual:** Kova (`v0.1.0`) con Sleep Timer (iOS lock-screen safe) y edición local de metadatos/carátula operativos.
+- **Próximas tareas pendientes (Fase 10):** Gestos 60 FPS y backup JSON.
 
 ## 6. Registro de Cambios Recientes
+- **2026-12-10 — Temporizador de apagado (Sleep Timer) y Edición local de metadatos:**
+  - `src/types/music.ts`, `src/store/usePlayerStore.ts` y `src/lib/audioController.ts`: añadidos `SleepTimerMode` (`'off' | 'timed' | 'end_of_track'`), `sleepTimerMode`, `sleepTimerEndAt`, `setSleepTimerMinutes()`, `setSleepTimerEndOfTrack()` y `cancelSleepTimer()`; pausa segura en pantalla bloqueada en iOS desde `timeupdate` y `ended` (deteniendo antes de `playNext()`), más `setTimeout` auxiliar en primer plano limpiado siempre al cancelar o cambiar el temporizador, sin `AudioContext` ni `GainNode`.
+  - `src/components/player/SleepTimerSheet.tsx` (nuevo) y `src/components/player/FullScreenPlayer.tsx`: botón discreto de temporizador (`44×44px`) con tiempo restante en `tabular-nums` o badge `"Fin de pista"` y Bottom Sheet minimalista (**15 / 30 / 45 / 60 min**, **Al terminar esta canción** y **Desactivar**).
+  - `src/lib/db.ts`, `src/lib/audioController.ts`, `src/hooks/useTrackArtwork.ts`, `src/components/library/EditTrackSheet.tsx` (nuevo), `src/components/library/TrackActionSheet.tsx` y `src/components/library/TrackRow.tsx`: añadida `updateTrackMetadata()` (preserva `id`, `audioBlob`, `duration`, `contentHash` y `createdAt` sin cambiar esquema/versión de IndexedDB), Bottom Sheet de edición (**Título** obligatorio, **Artista**, **Álbum** y cambio/eliminación de carátula con límite de 5 MB y revocación de `ObjectURL` en cleanup), actualización inmediata en Zustand, refresco de `TrackRow`/`useTrackArtwork`, actualización instantánea de `navigator.mediaSession.metadata` si es la pista activa y toast de confirmación.
 - **2026-12-09 — Retirada de `bottom-edge`, `statusBarStyle: "black"` e iconos PNG/ICO en Bermellón Estudio:**
   - `src/app/globals.css`, `src/app/layout.tsx`, `FullScreenPlayer.tsx`, `QueueSheet.tsx`, `SettingsSheet.tsx`, `TrackActionSheet.tsx`, `AddTracksSheet.tsx`, `PlaylistModal.tsx`, `InstallGuideModal.tsx`, `StatusToast.tsx` y `ServiceWorkerRegister.tsx`: retiradas `--vp-short`, la media query `display-mode: standalone` y la utilidad `@utility bottom-edge` (iOS recorta visualmente lo que sobresale de `100dvh`); restaurados `inset-0`, `bottom-0`, `bottom-36` y los cálculos `bottom` previos en banner y toast.
   - `src/app/layout.tsx`: cambiado `appleWebApp.statusBarStyle` de `"black-translucent"` a `"black"` para fundirse con `#0B0A0B` en OLED y evitar el desfase de altura del viewport en iOS standalone.

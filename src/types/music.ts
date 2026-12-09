@@ -6,6 +6,9 @@
 /** Comportamiento al llegar al final de la cola de contexto. */
 export type RepeatMode = 'off' | 'context' | 'track';
 
+/** Modo del temporizador de apagado (Sleep Timer). */
+export type SleepTimerMode = 'off' | 'timed' | 'end_of_track';
+
 // ─── Track ──────────────────────────────────────────────────────────────────
 /** Metadatos ligeros de una canción (sin el binario de audio). */
 export interface TrackMetadata {
@@ -103,6 +106,13 @@ export interface PlayerState {
   repeatMode: RepeatMode;
   isFullScreenOpen: boolean;
   isQueueOpen: boolean;
+
+  // ── Temporizador de apagado (Sleep Timer) ──
+  sleepTimerMode: SleepTimerMode;
+  /** Timestamp en ms en el que debe pausarse la reproducción (solo modo 'timed'). */
+  sleepTimerEndAt: number | null;
+  /** Contador ligero para refrescar carátulas/metadatos editados en vistas activas. */
+  metadataVersion: number;
 }
 
 // ─── Player Actions ─────────────────────────────────────────────────────────
@@ -150,6 +160,16 @@ export interface PlayerActions {
   setFullScreenOpen: (open: boolean) => void;
   /** Abre o cierra el panel de cola. */
   setQueueOpen: (open: boolean) => void;
+
+  // ── Temporizador de apagado (Sleep Timer) ──
+  /** Activa el temporizador para pausar la reproducción tras `minutes` minutos. */
+  setSleepTimerMinutes: (minutes: number) => void;
+  /** Activa el temporizador para pausar al terminar la pista actual. */
+  setSleepTimerEndOfTrack: () => void;
+  /** Cancela cualquier temporizador activo. */
+  cancelSleepTimer: () => void;
+  /** Refresca metadatos editados en memoria (y en la pista activa si coincide). */
+  applyTrackMetadataUpdate: (summary: TrackSummary) => void;
 
   // ── Sincronización interna (desde audioController) ──
   /** Actualiza currentTime (llamado por timeupdate del audio). */

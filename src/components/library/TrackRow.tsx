@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { Heart, ListPlus, MoreHorizontal, X } from 'lucide-react';
 import type { TrackSummary } from '@/types/music';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import TrackCover from '@/components/player/TrackCover';
 import TrackActionSheet from './TrackActionSheet';
+import { TRACK_UPDATED_EVENT, type TrackUpdatedDetail } from './EditTrackSheet';
 
 interface TrackRowProps {
   track: TrackSummary;
@@ -39,9 +40,26 @@ function computeElasticOffset(rawDeltaX: number): number {
 
 export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }: TrackRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const isActive = usePlayerStore((s) => s.currentTrackId === track.id);
+  const [override, setOverride] = useState<TrackSummary | null>(null);
+  const [coverVersion, setCoverVersion] = useState(0);
+  const displayTrack = override?.id === track.id ? override : track;
+
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<TrackUpdatedDetail>).detail;
+      if (!detail || detail.track.id !== track.id) return;
+      setOverride(detail.track);
+      if (detail.coverChanged) {
+        setCoverVersion((v) => v + 1);
+      }
+    };
+    window.addEventListener(TRACK_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(TRACK_UPDATED_EVENT, onUpdated);
+  }, [track.id]);
+
+  const isActive = usePlayerStore((s) => s.currentTrackId === displayTrack.id);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
-  const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(track.id));
+  const isFavorite = usePlayerStore((s) => s.favoriteTrackIds.includes(displayTrack.id));
 
   const rowRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef(0);
@@ -166,12 +184,16 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
         onTouchCancel={() => finishSwipe(false)}
         className="relative flex min-h-[60px] w-full items-center gap-3 bg-base px-4 py-2 active:bg-surface-hover"
       >
-        <TrackCover trackId={track.id} className="h-11 w-11 rounded-lg border border-border-subtle" />
+        <TrackCover
+          key={`${displayTrack.id}-${coverVersion}`}
+          trackId={displayTrack.id}
+          className="h-11 w-11 rounded-lg border border-border-subtle"
+        />
         <div className="min-w-0 flex-1">
           <p className={`truncate text-sm font-medium ${isActive ? 'text-accent' : 'text-primary'}`}>
-            {track.title}
+            {displayTrack.title}
           </p>
-          <p className="truncate text-xs text-muted">{track.artist}</p>
+          <p className="truncate text-xs text-muted">{displayTrack.artist}</p>
         </div>
         {isFavorite && (
           <Heart size={13} fill="currentColor" className="shrink-0 text-accent" aria-label="Favorita" />
@@ -215,7 +237,7 @@ export default function TrackRow({ track, onPlay, onQueued, onRemove, onNotify }
         )}
       </div>
       {menuOpen && (
-        <TrackActionSheet track={track} onClose={() => setMenuOpen(false)} onNotify={onNotify} />
+        <TrackActionSheet track={displayTrack} onClose={() => setMenuOpen(false)} onNotify={onNotify} />
       )}
     </div>
   );
