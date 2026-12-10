@@ -14,10 +14,9 @@ Reproductor de música local **offline-first**, minimalista y sin anuncios. Dise
 
 ## Capturas
 
-<!-- Añade aquí tus capturas en public/screenshots/ -->
 | Inicio | Reproductor | Biblioteca y Cola |
 | :---: | :---: | :---: |
-| <!-- ![Inicio](public/screenshots/home.png) --> | <!-- ![Reproductor](public/screenshots/player.png) --> | <!-- ![Biblioteca y Cola](public/screenshots/library.png) --> |
+| ![Inicio](public/screenshots/home.png) | ![Reproductor](public/screenshots/player.png) | ![Biblioteca y Cola](public/screenshots/library.png) |
 
 ---
 
